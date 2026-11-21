@@ -96,6 +96,49 @@ export function initProfileModal(): void {
       applyGrain(grainToggle.checked)
     })
   }
+
+  const bookmarklet = document.getElementById('clip-bookmarklet') as HTMLAnchorElement | null
+  if (bookmarklet) {
+    bookmarklet.href = `javascript:location.href='${window.location.origin}/?clip='+encodeURIComponent(location.href)`
+    bookmarklet.addEventListener('click', (e) => e.preventDefault())
+  }
+
+  getPreferences().then(prefs => {
+    applyHeaderSize(prefs.header_size ?? 'm')
+    applyPageWidth(prefs.page_width ?? 'l')
+  })
+
+  document.querySelectorAll<HTMLElement>('[data-header-size]').forEach(chip => {
+    chip.addEventListener('click', async () => {
+      const size = chip.dataset.headerSize!
+      applyHeaderSize(size)
+      await updatePreferences({ header_size: size })
+    })
+  })
+
+  document.querySelectorAll<HTMLElement>('[data-page-width]').forEach(chip => {
+    chip.addEventListener('click', async () => {
+      const width = chip.dataset.pageWidth!
+      applyPageWidth(width)
+      await updatePreferences({ page_width: width })
+    })
+  })
+}
+
+function applyHeaderSize(size: string): void {
+  document.body.classList.remove('header-s', 'header-l')
+  if (size !== 'm') document.body.classList.add(`header-${size}`)
+  document.querySelectorAll<HTMLElement>('[data-header-size]').forEach(chip => {
+    chip.classList.toggle('active', chip.dataset.headerSize === size)
+  })
+}
+
+function applyPageWidth(width: string): void {
+  document.body.classList.remove('width-s', 'width-m')
+  if (width !== 'l') document.body.classList.add(`width-${width}`)
+  document.querySelectorAll<HTMLElement>('[data-page-width]').forEach(chip => {
+    chip.classList.toggle('active', chip.dataset.pageWidth === width)
+  })
 }
 
 async function handleExport(button: HTMLButtonElement): Promise<void> {

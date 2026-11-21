@@ -3,6 +3,7 @@ import { setActivePage, refreshSidebar } from './ui'
 import { appState } from './state'
 import { Modal } from './Modal'
 import { initCalloutObserver } from './CalloutBlock'
+import { getHeaderPosition, initHeaderPosition, setHeaderPosition, stopRepositioning } from './headerPosition'
 
 async function buildBreadcrumbs(pageId: number) {
   const breadcrumbsContainer = document.getElementById('breadcrumbs')
@@ -76,10 +77,13 @@ function updateHeaderImage(headerPath: string | null | undefined) {
   const header = document.querySelector('header')
   if (!header) return
 
+  header.dataset.image = headerPath || ''
+  header.classList.toggle('has-image', !!headerPath)
   if (headerPath) {
-    (header as HTMLElement).style.backgroundImage = `url('${headerPath}')`
+    header.style.backgroundImage = `url('${headerPath}')`
   } else {
-    (header as HTMLElement).style.backgroundImage = ''
+    header.style.backgroundImage = ''
+    stopRepositioning()
   }
 }
 
@@ -113,11 +117,15 @@ export async function loadPage(pageId: number) {
     }
     if (seq !== loadSeq) return
 
-    const pageTitleInput = document.getElementById('page-title') as HTMLInputElement
+    const pageTitleInput = document.getElementById('page-title') as HTMLTextAreaElement
     if (pageTitleInput) {
       pageTitleInput.value = page.title
+      resizeTitle(pageTitleInput)
       setTitleColor(pageTitleInput, parseTitleColor((page.content as any)?.title_color))
     }
+
+    stopRepositioning()
+    setHeaderPosition((page.content as any)?.header_position)
 
     appState.currentPageId = pageId
     lastSavedSnapshot = await currentSnapshot()
@@ -140,6 +148,9 @@ export async function loadPage(pageId: number) {
 
   } catch (error) {
     console.error('Failed to load page:', error)
+    if (appState.isOffline) {
+      await Modal.error('This page is not available offline yet. Open it once while online.')
+    }
   }
 }
 
@@ -196,11 +207,12 @@ function clearSaveTimer(): void {
 async function currentSnapshot(): Promise<string> {
   if (!appState.editor) return ''
   const content = await appState.editor.save()
-  const titleInput = document.getElementById('page-title') as HTMLInputElement | null
+  const titleInput = document.getElementById('page-title') as HTMLTextAreaElement | null
   return JSON.stringify({
     blocks: content.blocks,
     title: titleInput?.value || 'Untitled',
-    color: titleInput?.dataset.titleColor || ''
+    color: titleInput?.dataset.titleColor || '',
+    position: getHeaderPosition()
   })
 }
 
@@ -209,12 +221,14 @@ async function saveNow(pageId: number, keepalive: boolean): Promise<void> {
     const editor = appState.editor!
     await editor.isReady
     const content = await editor.save()
-    const pageTitleInput = document.getElementById('page-title') as HTMLInputElement
+    const pageTitleInput = document.getElementById('page-title') as HTMLTextAreaElement
     const title = pageTitleInput?.value || 'Untitled'
     const titleColor = pageTitleInput?.dataset.titleColor || ''
     if (titleColor) (content as any).title_color = titleColor
+    const headerPosition = getHeaderPosition()
+    if (headerPosition) (content as any).header_position = headerPosition
 
-    const snapshot = JSON.stringify({ blocks: content.blocks, title, color: titleColor })
+    const snapshot = JSON.stringify({ blocks: content.blocks, title, color: titleColor, position: headerPosition })
     if (snapshot !== lastSavedSnapshot) {
       await updatePage(pageId, { content, title }, { keepalive })
       lastSavedSnapshot = snapshot
@@ -263,7 +277,7 @@ export async function scheduleAutoSave(): Promise<void> {
 export function setupHeaderUpload(): void {
   const headerElement = document.querySelector('header')
   headerElement?.addEventListener('dblclick', async (e) => {
-    if ((e.target as HTMLElement).id === 'page-title') return
+    if ((e.target as HTMLElement).closest('#page-title, button')) return
     if (!appState.currentPageId) return
     if (appState.isDemo) return
 
@@ -279,7 +293,11 @@ export function setupHeaderUpload(): void {
       try {
         const headerPath = await uploadFile(file, 'header')
         await updatePage(pageId, { header: headerPath })
-        if (appState.currentPageId === pageId) updateHeaderImage(headerPath)
+        if (appState.currentPageId === pageId) {
+          updateHeaderImage(headerPath)
+          setHeaderPosition('')
+          scheduleAutoSave()
+        }
       } catch (error: any) {
         console.error('Failed to upload header:', error)
         await Modal.error(error?.message || 'Failed to upload header image.')
@@ -289,9 +307,29 @@ export function setupHeaderUpload(): void {
   })
 }
 
+function resizeTitle(titleInput: HTMLTextAreaElement): void {
+  titleInput.style.height = 'auto'
+  titleInput.style.height = `${titleInput.scrollHeight}px`
+}
+
 export function setupPageTitleHandler(): void {
-  const pageTitleInput = document.getElementById('page-title') as HTMLInputElement
-  pageTitleInput?.addEventListener('blur', async () => {
+  const pageTitleInput = document.getElementById('page-title') as HTMLTextAreaElement
+  if (!pageTitleInput) return
+
+  pageTitleInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') e.preventDefault()
+  })
+
+  pageTitleInput.addEventListener('input', () => {
+    if (pageTitleInput.value.includes('\n')) {
+      pageTitleInput.value = pageTitleInput.value.replace(/\n/g, ' ')
+    }
+    resizeTitle(pageTitleInput)
+  })
+
+  window.addEventListener('resize', () => resizeTitle(pageTitleInput))
+
+  pageTitleInput.addEventListener('blur', async () => {
     if (!appState.currentPageId) return
 
     const newTitle = pageTitleInput.value || 'Untitled'
@@ -390,6 +428,7 @@ export function setupPageEventListeners(): void {
   setupPageBlockAutoSave()
   setupPageBlockNavigation()
   setupTitleColorPicker()
+  initHeaderPosition(scheduleAutoSave)
   setupDragScroll()
   setupUnloadSave()
 }
@@ -471,7 +510,7 @@ function parseTitleColor(raw: unknown): string {
   return '#' + m.slice(1, 4).map(n => Math.min(255, parseInt(n, 10)).toString(16).padStart(2, '0')).join('')
 }
 
-function setTitleColor(titleInput: HTMLInputElement, color: string): void {
+function setTitleColor(titleInput: HTMLTextAreaElement, color: string): void {
   titleInput.dataset.titleColor = color
   titleInput.style.color = color
   applyTitleColorIndicator(color)
@@ -479,7 +518,7 @@ function setTitleColor(titleInput: HTMLInputElement, color: string): void {
 
 function setupTitleColorPicker(): void {
   const btn = document.getElementById('title-color-btn')
-  const titleInput = document.getElementById('page-title') as HTMLInputElement
+  const titleInput = document.getElementById('page-title') as HTMLTextAreaElement
   if (!btn || !titleInput) return
 
   btn.addEventListener('click', (e) => {

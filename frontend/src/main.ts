@@ -2,17 +2,17 @@ import './style.css'
 import { appState } from './state'
 import { initEditor, performUndo, performRedo, canUndo, canRedo } from './editor'
 import { loadPage, navigateToHomePage, scheduleAutoSave, setupPageEventListeners } from './pages'
+import { clipUrl } from './api'
 import { initProfileModal } from './profile'
-import { initKeycloak, updateAuthUI, initAuthUI } from './auth'
-import { initPageList, initDarkMode, initReadMode } from './ui'
+import { initKeycloak, updateAuthUI, initAuthUI, login } from './auth'
+import { initPageList, initDarkMode, initReadMode, refreshSidebar } from './ui'
 import { initNotepad } from './notepad'
 import { initToolbox } from './toolbox'
 import { initTimer } from './timer'
 import { initTodo } from './todo'
 import { initCalendar } from './calendar'
 import { Modal } from './Modal'
-import { login } from './auth'
-import { initInstallApp } from './pwa'
+import { initInstallApp, registerServiceWorker } from './pwa'
 import { initQuickSwitcher } from './quickSwitcher'
 
 function updateUndoRedoButtons(): void {
@@ -78,6 +78,13 @@ function setupSessionExpiredHandler(): void {
 
 async function init(): Promise<void> {
   initInstallApp()
+  registerServiceWorker()
+
+  // keycloak redirect dies offline, so skip it and let the sw serve the cache
+  if (!navigator.onLine) {
+    await startOffline()
+    return
+  }
 
   const authenticated = await initKeycloak()
   updateAuthUI(authenticated)
@@ -91,6 +98,18 @@ async function init(): Promise<void> {
     appState.isDemo = true
     document.body.classList.add('demo-mode')
   }
+
+  await startApp()
+}
+
+async function startOffline(): Promise<void> {
+  appState.isOffline = true
+  document.body.classList.add('offline')
+  updateAuthUI(true)
+  initAuthUI()
+  initDarkMode()
+
+  window.addEventListener('online', () => window.location.reload())
 
   await startApp()
 }
@@ -120,6 +139,32 @@ async function startApp(): Promise<void> {
   initCalendar()
   if (!appState.isDemo) {
     await navigateToHomePage()
+  }
+  if (!appState.isDemo && !appState.isOffline) {
+    await handleClipLink()
+  }
+}
+
+async function handleClipLink(): Promise<void> {
+  const params = new URLSearchParams(window.location.search)
+  const url = params.get('clip') || params.get('text')?.match(/https?:\/\/\S+/)?.[0]
+  if (!url) return
+
+  window.history.replaceState(null, '', window.location.pathname)
+
+  const toast = document.createElement('div')
+  toast.className = 'clip-toast'
+  toast.textContent = 'Clipping article...'
+  document.body.appendChild(toast)
+
+  try {
+    const page = await clipUrl(url, null)
+    await refreshSidebar()
+    await loadPage(page.id)
+  } catch (error: any) {
+    await Modal.error(error?.message || 'Clipping failed.')
+  } finally {
+    toast.remove()
   }
 }
 
