@@ -77,8 +77,7 @@ def get_public_key_for_token(token: str):
     return jwt.PyJWK(key, algorithm="RS256").key
 
 
-def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)) -> Dict:
-    token = credentials.credentials
+def decode_token(token: str, client_id: str) -> Dict:
     public_key = get_public_key_for_token(token)
 
     try:
@@ -96,7 +95,7 @@ def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)) 
         )
 
     # keycloak puts the client in azp, not aud
-    if payload.get("azp") != CLIENT_ID:
+    if payload.get("azp") != client_id:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid authentication credentials",
@@ -104,6 +103,10 @@ def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)) 
         )
 
     return payload
+
+
+def verify_token(credentials: HTTPAuthorizationCredentials = Depends(security)) -> Dict:
+    return decode_token(credentials.credentials, CLIENT_ID)
 
 
 def get_current_user(token_payload: Dict = Depends(verify_token)) -> Dict:

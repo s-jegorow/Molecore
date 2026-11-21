@@ -26,6 +26,8 @@ services:
       KEYCLOAK_REALM: ${KEYCLOAK_REALM}
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID}
       CORS_ORIGINS: ${CORS_ORIGINS}
+      MCP_SERVER_URL: ${MCP_SERVER_URL:-}
+      KEYCLOAK_MCP_CLIENT_ID: ${KEYCLOAK_MCP_CLIENT_ID:-}
     volumes:
       - backend_uploads:/app/uploads
     depends_on:

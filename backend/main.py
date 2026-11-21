@@ -11,6 +11,10 @@ from uploads import UPLOAD_DIR, UploadStaticFiles
 
 logging.basicConfig(level=logging.INFO)
 
+MCP_ENABLED = bool(os.getenv("MCP_SERVER_URL"))
+if MCP_ENABLED:
+    import mcp_server
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -19,7 +23,12 @@ async def lifespan(_app: FastAPI):
         demo.seed_demo_pages(db)
     finally:
         db.close()
-    yield
+
+    if MCP_ENABLED:
+        async with mcp_server.mcp.session_manager.run():
+            yield
+    else:
+        yield
 
 
 app = FastAPI(title="Molecore API", lifespan=lifespan)
@@ -49,3 +58,7 @@ app.include_router(calendar.router)
 app.include_router(notion_import.router)
 app.include_router(demo.router)
 app.include_router(export.router)
+
+# has to stay last, otherwise the mcp mount swallows the api routes
+if MCP_ENABLED:
+    app.mount("/", mcp_server.create_app())

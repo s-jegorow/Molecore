@@ -35,6 +35,7 @@ Molecore is self-hosted, runs entirely on your own infrastructure, and supports 
 - **Optional tools** - Notepad, Calendar, Focus Timer, To-Do List, Dashboard, Toolbox (image, PDF, video, audio)
 - **Notion import** - bring over your Notion export as a ZIP
 - **File uploads** with per-user quotas (50 MB per file, 500 MB per user)
+- **MCP server (optional)** - let Claude or any other MCP client read, search and write your pages
 
 ![Molecore Screenshot](molecorescreenshot.png)
 
@@ -60,6 +61,16 @@ Molecore is deployed via Docker Compose and requires a running Keycloak instance
 Default upload limits (configurable in `backend/uploads.py`):
 - Max file size: 50 MB per upload
 - Max storage per user: 500 MB total
+
+### MCP (optional)
+
+Molecore can expose an MCP endpoint at `/mcp`, so an AI assistant like Claude can read, search and edit your pages. It stays off unless you set the variables below, and logins go through your own Keycloak.
+
+1. Create a second client in your Keycloak realm (e.g. `molecore-mcp`): client authentication on, standard flow only, redirect URI `https://claude.ai/api/mcp/auth_callback`
+2. Set `MCP_SERVER_URL` (e.g. `https://your-app-domain.com/mcp`) and `KEYCLOAK_MCP_CLIENT_ID` in your `.env` and rebuild
+3. In Claude, add a custom connector with that URL and enter the client ID and secret under *Advanced settings*
+
+Pages are exchanged as Markdown. Deleting pages isn't possible through MCP.
 
 ---
 
