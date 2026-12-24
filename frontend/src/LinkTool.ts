@@ -1,4 +1,8 @@
+import { showLinkPopover } from './linkPopover'
+import { addProtocol } from './utils'
+
 export default class LinkTool {
+  private api: any
   private button: HTMLButtonElement | null = null
   private input: HTMLInputElement | null = null
   private tag: string = 'A'
@@ -18,7 +22,9 @@ export default class LinkTool {
     }
   }
 
-  constructor() {}
+  constructor({ api }: any) {
+    this.api = api
+  }
 
   render(): HTMLButtonElement {
     this.button = document.createElement('button')
@@ -30,6 +36,15 @@ export default class LinkTool {
 
   surround(range: Range): void {
     if (!range) return
+
+    const container = range.commonAncestorContainer
+    const element = container instanceof Element ? container : container.parentElement
+    const currentLink = element?.closest('a')
+    if (currentLink) {
+      this.api.inlineToolbar.close()
+      showLinkPopover(currentLink)
+      return
+    }
 
     const selectedText = range.toString()
     const link = document.createElement(this.tag) as HTMLAnchorElement
@@ -62,7 +77,7 @@ export default class LinkTool {
         const url = this.input!.value.trim()
 
         if (url) {
-          link.href = url.startsWith('http') ? url : 'https://' + url
+          link.href = addProtocol(url)
           link.target = '_blank'
           link.rel = 'noopener'
           link.textContent = selectedText

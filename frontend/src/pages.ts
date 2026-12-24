@@ -404,6 +404,25 @@ export function setupHeaderUpload(): void {
   })
 }
 
+function setupHeaderRemoval(): void {
+  document.getElementById('header-remove-btn')?.addEventListener('click', async () => {
+    const pageId = appState.currentPageId
+    if (!pageId) return
+
+    try {
+      await updatePage(pageId, { header: '' })
+      if (appState.currentPageId === pageId) {
+        updateHeaderImage('')
+        setHeaderPosition('')
+        scheduleAutoSave()
+      }
+    } catch (error) {
+      console.error('Failed to remove header:', error)
+      await Modal.error('Failed to remove header image.')
+    }
+  })
+}
+
 function resizeTitle(titleInput: HTMLTextAreaElement): void {
   titleInput.style.height = 'auto'
   titleInput.style.height = `${titleInput.scrollHeight}px`
@@ -524,6 +543,7 @@ function setupPageBlockNavigation(): void {
 
 export function setupPageEventListeners(): void {
   setupHeaderUpload()
+  setupHeaderRemoval()
   setupPageTitleHandler()
   setupFavoriteButton()
   setupDeleteButton()

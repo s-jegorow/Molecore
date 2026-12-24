@@ -484,7 +484,8 @@ header:focus-within #title-color-btn {
   background: var(--color-surface-hover);
 }
 
-#header-position-btn {
+#header-position-btn,
+#header-remove-btn {
   position: absolute;
   top: 8px;
   right: 12px;
@@ -504,7 +505,12 @@ header:focus-within #title-color-btn {
   transition: opacity 0.15s, background 0.15s;
 }
 
+#header-remove-btn {
+  right: 46px;
+}
+
 header.has-image:hover #header-position-btn,
+header.has-image:hover #header-remove-btn,
 header.repositioning #header-position-btn {
   opacity: 1;
   pointer-events: all;
@@ -516,7 +522,10 @@ header.repositioning #header-position-btn {
 
 body.read-mode #header-position-btn,
 body.demo-mode #header-position-btn,
-body.offline #header-position-btn {
+body.offline #header-position-btn,
+body.read-mode #header-remove-btn,
+body.demo-mode #header-remove-btn,
+body.offline #header-remove-btn {
   display: none;
 }
 
@@ -2604,6 +2613,57 @@ body.dark-mode .icon-picker-emoji:hover {
   background: var(--color-accent-hover);
 }
 
+/* link popover */
+.link-popover {
+  position: fixed;
+  z-index: 9999;
+  display: flex;
+  gap: 4px;
+  max-width: calc(100vw - 16px);
+  padding: 6px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+
+.link-popover input {
+  width: 260px;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--color-border-medium);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+}
+
+.link-popover input:focus {
+  border-color: var(--color-accent-primary);
+}
+
+.link-popover button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.link-popover button:hover {
+  background: var(--color-overlay-medium);
+  color: var(--color-text-primary);
+}
+
 /* read mode */
 body.read-mode #toolbar button:not(#readmode-btn) {
   display: none;
@@ -2627,6 +2687,15 @@ body.demo-mode .sync-indicator { display: none; }
 body.read-mode .ce-block [contenteditable] {
   pointer-events: none;
   cursor: default;
+}
+
+body.read-mode .ce-block [contenteditable] a {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+body.read-mode .ce-block [contenteditable] .cdx-tooltip {
+  pointer-events: auto;
 }
 
 body.read-mode main {

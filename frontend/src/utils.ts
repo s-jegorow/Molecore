@@ -35,6 +35,10 @@ export function isSafeUrl(url: string): boolean {
   }
 }
 
+export function addProtocol(url: string): string {
+  return /^(https?:\/\/|mailto:)/i.test(url) ? url : `https://${url}`
+}
+
 export const SPAN_SANITIZE = {
   span: {
     style: true,

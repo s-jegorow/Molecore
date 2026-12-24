@@ -22,7 +22,7 @@
     "editorjs-toggle-block": "^0.3.16",
     "keycloak-js": "^26.2.2",
     "pdf-lib": "^1.17.1",
-    "pdfjs-dist": "^5.6.205",
+    "pdfjs-dist": "^6.5.438",
     "qrcode": "^1.5.4"
   },
   "devDependencies": {

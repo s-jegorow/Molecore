@@ -26,7 +26,7 @@ import RevealBlock from './RevealBlock'
 import AlignmentTune from './AlignmentTune'
 import { UndoManager } from './UndoManager'
 import { appState } from './state'
-import { isSafeUrl } from './utils'
+import { initLinkPopover, openLink, showLinkPopover } from './linkPopover'
 
 export type EditorChangeCallback = () => Promise<void>
 export type UndoRedoUpdateCallback = () => void
@@ -149,11 +149,13 @@ export function initEditor(
           const link = target.closest('a')
           if (link && link.href) {
             e.preventDefault()
-            if (isSafeUrl(link.href)) window.open(link.href, '_blank', 'noopener,noreferrer')
+            if (!link.isContentEditable) openLink(link.href)
+            else if (window.getSelection()?.isCollapsed) showLinkPopover(link)
           }
         })
       }
 
+      initLinkPopover()
       initCalloutObserver()
     },
 

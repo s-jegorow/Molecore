@@ -6,8 +6,11 @@ const CALLOUT_COLOR_ORDER = ['black', 'blue', 'red', 'orange', 'green', 'purple'
 const DEFAULT_COLOR = 'black'
 
 export default class CalloutBlock {
+  private api: any
+  private block: any
   private data: { fk: string; items: number; color: string }
   private wrapper: HTMLElement | null = null
+  private isNew: boolean
 
   static get toolbox() {
     return {
@@ -19,10 +22,14 @@ export default class CalloutBlock {
   static get enableLineBreaks() { return false }
   static get isReadOnlySupported() { return true }
 
-  constructor({ data }: any) {
+  constructor({ data, api, block }: any) {
+    this.api = api
+    this.block = block
+    this.isNew = !data?.fk
+    const isCopy = !this.isNew && getCalloutHeader(data.fk) !== null
     this.data = {
-      fk:    data?.fk    || uid('callout'),
-      items: data?.items ?? 0,
+      fk:    this.isNew || isCopy ? uid('callout') : data.fk,
+      items: data?.items ?? (this.isNew ? 1 : 0),
       color: data?.color || DEFAULT_COLOR,
     }
   }
@@ -43,15 +50,44 @@ export default class CalloutBlock {
     return this.wrapper
   }
 
-  save(): { fk: string; items: number; color: string } {
+  rendered() {
+    if (!this.isNew) return
+    this.isNew = false
+
+    setTimeout(() => {
+      const index = this.api.blocks.getBlockIndex(this.block.id)
+      this.api.blocks.insert('paragraph', {}, undefined, index + 1, true)
+      this.api.caret.setToBlock(index + 1)
+    }, 0)
+  }
+
+  async save(): Promise<{ fk: string; items: number; color: string }> {
     const items = this.wrapper
       ? parseInt(this.wrapper.getAttribute('data-callout-items') || '0', 10)
       : this.data.items
     return {
       fk: this.data.fk,
-      items,
+      items: items - await this.countUnsavedMembers(items),
       color: this.data.color,
     }
+  }
+
+  private async countUnsavedMembers(items: number): Promise<number> {
+    const members: HTMLElement[] = []
+    let next = this.block.holder.nextElementSibling
+    while (next && members.length < items) {
+      members.push(next)
+      next = next.nextElementSibling
+    }
+
+    // editorjs drops empty headings on save, so don't count them
+    let unsaved = 0
+    for (const member of members) {
+      const block = this.api.blocks.getBlockByElement(member)
+      const saved = await block?.save()
+      if (saved && !(await block.validate(saved.data))) unsaved++
+    }
+    return unsaved
   }
 
   static validate(data: any): boolean {
@@ -110,6 +146,8 @@ const headerPositions = new Map<string, number>()
 let fixingHeaderFk: string | null = null
 let draggedBlock: Element | null = null
 let draggedFromIdx = -1
+let pasteSpot: { before: Element | null; after: Element | null; path: string } | null = null
+const knownBlocks = new WeakSet<Element>()
 
 function pathOf(el: Element | null | undefined): string[] {
   const path = el?.getAttribute('data-callout-path')
@@ -183,6 +221,28 @@ function adoptDropPosition(blocks: Element[], dragged: Element) {
   })
 }
 
+function adoptPastedBlocks() {
+  if (!pasteSpot) return
+  let block = pasteSpot.before?.nextElementSibling
+  while (block && block !== pasteSpot.after) {
+    if (!knownBlocks.has(block)) block.setAttribute('data-callout-path', pasteSpot.path)
+    block = block.nextElementSibling
+  }
+}
+
+function countReplacedBlocks(blocks: Element[], headerIdx: number, items: number, storedItems: number): number {
+  // unknown blocks in a member's place replaced it (like / or convert), so they stay in the callout
+  let limit = storedItems
+  while (items < limit) {
+    const next = blocks[headerIdx + items + 1]
+    if (!next || knownBlocks.has(next)) break
+    const nestedItems = next.querySelector('.callout-block-header')?.getAttribute('data-callout-items')
+    limit += parseInt(nestedItems || '0', 10)
+    items++
+  }
+  return items
+}
+
 export function applyCalloutForeignKeys(): boolean {
   try {
     let blockArray = Array.from(document.querySelectorAll('.ce-block'))
@@ -230,6 +290,8 @@ export function applyCalloutForeignKeys(): boolean {
       draggedBlock = null
     }
 
+    adoptPastedBlocks()
+
     blockArray.forEach((block, idx) => {
       const header = block.querySelector('.callout-block-header') as HTMLElement
       if (!header) return
@@ -240,6 +302,7 @@ export function applyCalloutForeignKeys(): boolean {
       for (let i = idx + 1; i < blockArray.length; i++) {
         if (isInCallout(blockArray[i], fk)) newItems = i - idx
       }
+      newItems = countReplacedBlocks(blockArray, idx, newItems, storedItems)
       if (newItems !== storedItems) setCalloutItems(header, newItems)
     })
 
@@ -279,6 +342,8 @@ export function applyCalloutForeignKeys(): boolean {
         block.setAttribute('data-callout-last', '')
       }
     })
+
+    blockArray.forEach(block => knownBlocks.add(block))
 
     return applied
   } catch (e) {
@@ -358,6 +423,15 @@ function handleCalloutEnter(event: KeyboardEvent) {
   }, 20)
 }
 
+function handleCalloutPaste(event: ClipboardEvent) {
+  const block = (event.target as HTMLElement).closest('.ce-block')
+  const path = block?.getAttribute('data-callout-path')
+  if (!block || !path) return
+
+  pasteSpot = { before: block.previousElementSibling, after: block.nextElementSibling, path }
+  setTimeout(() => { pasteSpot = null }, 1000)
+}
+
 let keydownTarget: Element | null = null
 
 let observer: MutationObserver | null = null
@@ -394,7 +468,9 @@ export function initCalloutObserver() {
 
   if (keydownTarget !== redactor) {
     keydownTarget?.removeEventListener('keydown', handleCalloutEnter as EventListener, true)
+    keydownTarget?.removeEventListener('paste', handleCalloutPaste as EventListener, true)
     redactor.addEventListener('keydown', handleCalloutEnter as EventListener, true)
+    redactor.addEventListener('paste', handleCalloutPaste as EventListener, true)
     keydownTarget = redactor
   }
 
