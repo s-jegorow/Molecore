@@ -1,4 +1,4 @@
-import { getFFmpeg, releaseFFmpeg, fetchFile, safeExt } from './toolbox-ffmpeg'
+import { getFFmpeg, releaseFFmpeg, fetchFile, safeExt, videoCodecArgs } from './toolbox-ffmpeg'
 
 export function mountVideoTool(id: string, container: HTMLElement) {
   switch (id) {
@@ -131,7 +131,7 @@ function mountVideoCrop(container: HTMLElement) {
       const inName = `in.${ext}`
       const outName = `out.${ext}`
       await ffmpeg.writeFile(inName, await fetchFile(file))
-      await ffmpeg.exec(['-i', inName, '-vf', `crop=${w}:${h}:${x}:${y}`, '-c:a', 'copy', outName])
+      await ffmpeg.exec(['-i', inName, '-vf', `crop=${w}:${h}:${x}:${y}`, ...videoCodecArgs(ext), '-c:a', 'copy', outName])
       const data = await ffmpeg.readFile(outName) as Uint8Array
       downloadBlob(new Blob([(data as unknown as ArrayBuffer)], { type: file.type }), `cropped.${ext}`)
       hideProgress(container, 'tb-vcrop-progress')
@@ -195,7 +195,7 @@ function mountVideoRotate(container: HTMLElement) {
       })
       const ext = getExt(file)
       await ffmpeg.writeFile(`in.${ext}`, await fetchFile(file))
-      await ffmpeg.exec(['-i', `in.${ext}`, '-vf', filter, '-c:a', 'copy', `out.${ext}`])
+      await ffmpeg.exec(['-i', `in.${ext}`, '-vf', filter, ...videoCodecArgs(ext), '-c:a', 'copy', `out.${ext}`])
       const data = await ffmpeg.readFile(`out.${ext}`) as Uint8Array
       downloadBlob(new Blob([(data as unknown as ArrayBuffer)], { type: file.type }), `rotated.${ext}`)
       hideProgress(container, 'tb-vrot-progress')
@@ -259,7 +259,10 @@ function mountVideoCompress(container: HTMLElement) {
       })
       const ext = getExt(file)
       await ffmpeg.writeFile(`in.${ext}`, await fetchFile(file))
-      await ffmpeg.exec(['-i', `in.${ext}`, '-vcodec', 'libx264', '-crf', crf, '-preset', 'fast', '-acodec', 'copy', `out.${ext}`])
+      const codecArgs = ext === 'webm'
+        ? ['-c:v', 'libvpx', '-crf', crf, '-b:v', '1M']
+        : ['-c:v', 'libx264', '-crf', crf, '-preset', 'fast']
+      await ffmpeg.exec(['-i', `in.${ext}`, ...codecArgs, '-c:a', 'copy', `out.${ext}`])
       const data = await ffmpeg.readFile(`out.${ext}`) as Uint8Array
       downloadBlob(new Blob([(data as unknown as ArrayBuffer)], { type: `video/${ext}` }), `compressed.${ext}`)
       hideProgress(container, 'tb-vcomp-progress')
@@ -328,7 +331,7 @@ function mountVideoConvert(container: HTMLElement) {
         mp4: 'video/mp4', webm: 'video/webm', avi: 'video/x-msvideo', mov: 'video/quicktime'
       }
       await ffmpeg.writeFile(`in.${inExt}`, await fetchFile(file))
-      await ffmpeg.exec(['-i', `in.${inExt}`, outName])
+      await ffmpeg.exec(['-i', `in.${inExt}`, ...videoCodecArgs(fmt), outName])
       const data = await ffmpeg.readFile(outName) as Uint8Array
       downloadBlob(new Blob([(data as unknown as ArrayBuffer)], { type: mimeMap[fmt] }), outName)
       hideProgress(container, 'tb-vconv-progress')

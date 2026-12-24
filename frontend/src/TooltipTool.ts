@@ -3,7 +3,9 @@ import { SPAN_SANITIZE } from './utils'
 export default class TooltipTool {
   private api: any
   private button: HTMLButtonElement | null = null
-  private isActive: boolean = false
+  private input: HTMLInputElement | null = null
+  private range: Range | null = null
+  private tooltipEl: HTMLElement | null = null
   private tag: string = 'SPAN'
   private class: string = 'cdx-tooltip'
 
@@ -21,17 +23,6 @@ export default class TooltipTool {
 
   constructor({ api }: any) {
     this.api = api
-  }
-
-  get state() {
-    return this.isActive
-  }
-
-  set state(state: boolean) {
-    this.isActive = state
-    if (this.button) {
-      this.button.classList.toggle(this.api.styles.inlineToolButtonActive, state)
-    }
   }
 
   render() {
@@ -55,7 +46,6 @@ export default class TooltipTool {
       if (e.key === 'Enter') {
         e.preventDefault()
         this.applyTooltip(input.value)
-        input.value = ''
       }
     })
 
@@ -63,82 +53,46 @@ export default class TooltipTool {
     applyBtn.type = 'button'
     applyBtn.textContent = '✓'
     applyBtn.classList.add('tooltip-tool-apply')
-    applyBtn.addEventListener('click', () => {
-      this.applyTooltip(input.value)
-      input.value = ''
-    })
+    applyBtn.addEventListener('click', () => this.applyTooltip(input.value))
 
     wrapper.appendChild(input)
     wrapper.appendChild(applyBtn)
 
-    wrapper.hidden = !this.isActive
-
-    this.actionsWrapper = wrapper
+    this.input = input
     return wrapper
   }
 
-  private actionsWrapper: HTMLElement | null = null
-
-  surround(_range: Range) {
-    if (this.isActive) {
-      const tooltipEl = this.api.selection.findParentTag(this.tag, this.class)
-      if (tooltipEl) {
-        this.unwrap(tooltipEl)
-      }
-      this.state = false
-      if (this.actionsWrapper) this.actionsWrapper.hidden = true
+  surround() {
+    if (this.tooltipEl) {
+      this.unwrap(this.tooltipEl)
+      this.api.inlineToolbar.close()
     } else {
-      this.state = true
-      if (this.actionsWrapper) {
-        this.actionsWrapper.hidden = false
-        const input = this.actionsWrapper.querySelector('input')
-        if (input) {
-          setTimeout(() => input.focus(), 50)
-        }
-      }
+      setTimeout(() => this.input?.focus(), 50)
     }
   }
 
   private applyTooltip(text: string) {
-    if (!text.trim()) return
+    if (!text.trim() || !this.range) return
 
-    const selection = window.getSelection()
-    if (!selection || selection.rangeCount === 0) return
-
-    const range = selection.getRangeAt(0)
-
-    const span = document.createElement(this.tag)
-    span.classList.add(this.class)
-    span.dataset.tooltip = text.trim()
-
-    try {
-      range.surroundContents(span)
-    } catch {
-      const fragment = range.extractContents()
-      span.appendChild(fragment)
-      range.insertNode(span)
+    if (this.tooltipEl) {
+      this.tooltipEl.dataset.tooltip = text.trim()
+    } else {
+      const span = document.createElement(this.tag)
+      span.classList.add(this.class)
+      span.dataset.tooltip = text.trim()
+      span.appendChild(this.range.extractContents())
+      this.range.insertNode(span)
     }
 
-    this.api.selection.expandToTag(span)
-    this.state = true
-    if (this.actionsWrapper) this.actionsWrapper.hidden = true
+    this.api.inlineToolbar.close()
   }
 
-  checkState() {
-    const tooltipEl = this.api.selection.findParentTag(this.tag, this.class)
-    this.state = !!tooltipEl
-
-    if (this.actionsWrapper) {
-      if (tooltipEl) {
-        const input = this.actionsWrapper.querySelector('input') as HTMLInputElement
-        if (input) {
-          input.value = tooltipEl.dataset.tooltip || ''
-        }
-        this.actionsWrapper.hidden = false
-      } else {
-        this.actionsWrapper.hidden = true
-      }
-    }
+  checkState(selection: Selection) {
+    this.tooltipEl = this.api.selection.findParentTag(this.tag, this.class)
+    this.range = selection.rangeCount > 0 ? selection.getRangeAt(0).cloneRange() : null
+    this.button?.classList.toggle(this.api.styles.inlineToolButtonActive, !!this.tooltipEl)
+    if (this.input) this.input.value = this.tooltipEl?.dataset.tooltip || ''
+    return !!this.tooltipEl
   }
 
   private unwrap(el: HTMLElement) {

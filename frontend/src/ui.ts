@@ -6,7 +6,7 @@ import { isImageIcon } from './utils'
 import { openMovePicker } from './quickSwitcher'
 import { Modal } from './Modal'
 import { stopRepositioning } from './headerPosition'
-import { flushSave, hasPendingSave, navigateToHomePage, rememberSavedState } from './pages'
+import { flushSave, hasSaveFailed, navigateToHomePage, rememberSavedState } from './pages'
 
 let activePageId: number | null = null
 let allPages: PageMeta[] = []
@@ -596,8 +596,11 @@ export function initReadMode() {
     if (appState.isOffline) return
 
     if (!isReadMode) {
+      const focused = document.activeElement as HTMLElement | null
+      focused?.blur()
+
       await flushSave(false, true)
-      if (hasPendingSave()) {
+      if (hasSaveFailed()) {
         await Modal.error('Your last changes could not be saved yet. Please try again in a moment.')
         return
       }

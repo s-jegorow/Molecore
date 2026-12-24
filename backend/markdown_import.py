@@ -205,7 +205,7 @@ def parse_lines(lines: list, start: int = 0, file_handler: Optional[FileHandler]
             while i < len(lines) and re.match(r'^\s*[-*+]\s+\[[ xX]\]', lines[i]):
                 checked = bool(re.match(r'^\s*[-*+]\s+\[[xX]\]', lines[i]))
                 text = re.sub(r'^\s*[-*+]\s+\[[ xX]\]\s*', '', lines[i])
-                items.append({"content": format_inline(text), "checked": checked})
+                items.append({"content": format_inline(text), "meta": {"checked": checked}, "items": []})
                 i += 1
             blocks.append({"type": "list", "data": {"style": "checklist", "items": items}})
             continue

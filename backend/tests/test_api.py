@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 import auth
 from conftest import GIF, PNG, make_zip
 from database import SessionLocal
+from markdown_import import markdown_to_blocks
 from models import Page
 
 
@@ -400,6 +401,14 @@ def test_notion_import_extras(client):
     assert tasks[0]["type"] == "table"
     assert tasks[0]["data"]["content"] == [["Name", "Status"], ["Task One", "Done"]]
     assert tasks[1]["type"] == "page" and tasks[1]["data"]["pageTitle"] == "Task One"
+
+
+def test_checklist_uses_editor_format():
+    blocks = markdown_to_blocks("- [x] done\n- [ ] open")
+    assert blocks == [{"type": "list", "data": {"style": "checklist", "items": [
+        {"content": "done", "meta": {"checked": True}, "items": []},
+        {"content": "open", "meta": {"checked": False}, "items": []},
+    ]}}]
 
 
 def test_notion_import_is_all_or_nothing(client, monkeypatch):

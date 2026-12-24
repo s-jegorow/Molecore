@@ -1,4 +1,4 @@
-import { ConflictError, getPage, getPages, updatePage, deletePage, getPreferences, uploadFile } from './api'
+import { ConflictError, getPage, getPages, isOwnVersion, updatePage, deletePage, getPreferences, uploadFile } from './api'
 import { setActivePage, refreshSidebar } from './ui'
 import { appState } from './state'
 import type { PageUpdate } from './types'
@@ -140,6 +140,7 @@ export async function loadPage(pageId: number, options: { skipSave?: boolean } =
     appState.currentPageId = pageId
     savedTime = page.content.time ?? null
     savedTitle = page.title
+    sentTimes = []
     lastSavedSnapshot = await currentSnapshot()
 
     if (appState.editor && appState.undoManager) {
@@ -210,6 +211,7 @@ let saveInFlight: Promise<void> | null = null
 let lastSavedSnapshot = ''
 let savedTime: number | null = null
 let savedTitle = ''
+let sentTimes: number[] = []
 let saveFailed = false
 let outdatedPageId: number | null = null
 
@@ -267,7 +269,9 @@ async function saveNow(pageId: number, keepalive: boolean, overwrite = false): P
       if (title !== savedTitle) data.title = title
       if (!overwrite) data.base_time = savedTime
 
+      sentTimes.push(content.time!)
       await updatePage(pageId, data, { keepalive })
+      sentTimes = []
       savedTime = content.time ?? null
       savedTitle = title
       lastSavedSnapshot = snapshot
@@ -292,7 +296,7 @@ async function saveNow(pageId: number, keepalive: boolean, overwrite = false): P
 
 async function resolveConflict(pageId: number): Promise<void> {
   setSyncIndicator('error')
-  if (await Modal.askKeepMine('This page')) {
+  if (await isOwnVersion(pageId, sentTimes) || await Modal.askKeepMine('This page')) {
     await saveNow(pageId, false, true)
   } else {
     discardPendingSave()
@@ -328,8 +332,13 @@ export function hasPendingSave(): boolean {
   return dirtyPageId !== null || saveInFlight !== null
 }
 
+export function hasSaveFailed(): boolean {
+  return saveFailed
+}
+
 export async function rememberSavedState(): Promise<void> {
   if (lastSavedSnapshot === '') lastSavedSnapshot = await currentSnapshot()
+  await appState.undoManager?.captureState()
 }
 
 async function refreshCurrentPage(): Promise<void> {

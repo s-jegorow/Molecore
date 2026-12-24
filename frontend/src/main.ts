@@ -55,6 +55,7 @@ function setupUndoRedo(): void {
     if (!(e.ctrlKey || e.metaKey) || e.code !== 'KeyZ') return
     const target = e.target as HTMLElement | null
     if (target && !target.closest('#editor') && (target.closest('input, textarea') || target.isContentEditable)) return
+    if (appState.editor?.readOnly.isEnabled) return
 
     e.preventDefault()
     if (e.shiftKey) {

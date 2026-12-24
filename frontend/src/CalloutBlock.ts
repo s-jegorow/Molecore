@@ -198,6 +198,7 @@ export function applyCalloutForeignKeys(): boolean {
         headerPositions.set(fk, idx)
 
         if (prevIdx === undefined || prevIdx === idx) continue
+        if (draggedBlock && draggedBlock !== blockArray[idx]) continue
 
         const movedDown = idx > prevIdx
 

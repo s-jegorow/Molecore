@@ -69,7 +69,7 @@ def _read_limited(response: httpx.Response, limit: int) -> bytes:
     for chunk in response.iter_bytes():
         total += len(chunk)
         if total > limit:
-            raise ClipError(413, "The page is too large to clip.")
+            raise ClipError(413, "This link is too large to download.")
         chunks.append(chunk)
     return b"".join(chunks)
 

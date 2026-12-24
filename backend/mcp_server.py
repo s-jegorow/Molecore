@@ -6,7 +6,6 @@ from typing import List, Optional
 from urllib.parse import urlparse
 
 import anyio
-import httpx
 from fastapi import HTTPException
 from mcp.server import MCPServer
 from mcp.server.auth.middleware.auth_context import get_access_token
@@ -17,6 +16,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from sqlalchemy.orm import Session
 
 from auth import KEYCLOAK_URL, REALM, decode_token
+from clipper import MAX_IMAGE_SIZE, ClipError, fetch
 from database import SessionLocal
 from markdown_export import MarkdownExporter
 from markdown_import import FileHandler, markdown_to_blocks
@@ -253,14 +253,13 @@ def upload_image(url: str) -> str:
         raise ToolError("Only https urls are allowed")
 
     try:
-        response = httpx.get(url, timeout=30, follow_redirects=True)
-        response.raise_for_status()
-    except httpx.HTTPError as e:
-        raise ToolError(f"Download failed: {e}")
+        image, _, _ = fetch(url, MAX_IMAGE_SIZE, timeout=30)
+    except ClipError as e:
+        raise ToolError(e.detail)
 
     filename = os.path.basename(urlparse(url).path)
     try:
-        return save_upload(user_id, response.content, filename, "auto")
+        return save_upload(user_id, image, filename, "auto")
     except UploadError as e:
         raise ToolError(e.detail)
 

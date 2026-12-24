@@ -1,5 +1,6 @@
-import { ConflictError, updatePage } from './api'
+import { ConflictError, isOwnVersion, updatePage } from './api'
 import { Modal } from './Modal'
+import { appState } from './state'
 import type { EditorJSBlock, Page } from './types'
 
 const RETRY_DELAY = 5000
@@ -15,6 +16,7 @@ export class PanelSaver {
   private options: PanelSaverOptions
   private pageId: number | null = null
   private savedTime: number | null = null
+  private sentTimes: number[] = []
   private timer: number | null = null
   private isSaving = false
 
@@ -57,7 +59,7 @@ export class PanelSaver {
   }
 
   private async refresh(): Promise<void> {
-    if (this.isSaving) return
+    if (this.isSaving || appState.isDemo || appState.isOffline) return
     if (this.timer !== null) await this.save()
     else await this.options.reload()
   }
@@ -76,12 +78,14 @@ export class PanelSaver {
 
     this.isSaving = true
     const time = Date.now()
+    this.sentTimes.push(time)
     try {
       await updatePage(this.pageId, {
         content: { time, blocks: this.options.getBlocks(), version: '2.28.2' },
         ...(!overwrite && { base_time: this.savedTime })
       }, { keepalive })
       this.savedTime = time
+      this.sentTimes = []
       this.isSaving = false
       this.showError(false)
     } catch (error) {
@@ -97,7 +101,8 @@ export class PanelSaver {
   }
 
   private async resolveConflict(): Promise<void> {
-    const keepMine = await Modal.askKeepMine(this.options.name)
+    const isOwn = await isOwnVersion(this.pageId!, this.sentTimes)
+    const keepMine = isOwn || await Modal.askKeepMine(this.options.name)
     this.isSaving = false
     if (keepMine) {
       await this.save(false, true)

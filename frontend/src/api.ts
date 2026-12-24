@@ -75,6 +75,15 @@ export async function getPage(id: number, options: { skipCache?: boolean } = {})
   return response.json()
 }
 
+export async function isOwnVersion(id: number, sentTimes: number[]): Promise<boolean> {
+  try {
+    const page = await getPage(id, { skipCache: true })
+    return sentTimes.includes(page.content.time)
+  } catch {
+    return false
+  }
+}
+
 export async function createPage(data: PageCreate): Promise<Page> {
   invalidatePagesCache()
   const response = await fetch(`${base()}/pages`, {

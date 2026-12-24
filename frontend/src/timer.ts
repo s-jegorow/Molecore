@@ -170,6 +170,10 @@ function onSessionEnd() {
       secondsLeft = shortBreakMins * 60
     }
   } else {
+    if (sessionType === 'long_break') {
+      sessionCount = 0
+      updateDots()
+    }
     sessionType = 'focus'
     secondsLeft = focusMins * 60
   }
@@ -202,7 +206,7 @@ function updateDots() {
   const count = sessionsUntilLong
   for (let i = 0; i < count; i++) {
     const dot = document.createElement('span')
-    dot.className = 'timer-dot' + (i < sessionCount % (sessionsUntilLong + 1) ? ' filled' : '')
+    dot.className = 'timer-dot' + (i < sessionCount ? ' filled' : '')
     el.appendChild(dot)
   }
 }

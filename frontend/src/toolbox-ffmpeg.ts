@@ -1,5 +1,6 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg'
-import { toBlobURL } from '@ffmpeg/util'
+import coreURL from '@ffmpeg/core?url'
+import wasmURL from '@ffmpeg/core/wasm?url'
 export { fetchFile } from '@ffmpeg/util'
 
 let ffmpeg: FFmpeg | null = null
@@ -26,11 +27,7 @@ export async function getFFmpeg(onProgress?: (pct: number) => void): Promise<FFm
     })
   }
   if (!loaded) {
-    const base = 'https://unpkg.com/@ffmpeg/core-st@0.12.6/dist/esm'
-    await ffmpeg.load({
-      coreURL: await toBlobURL(`${base}/ffmpeg-core.js`, 'text/javascript'),
-      wasmURL: await toBlobURL(`${base}/ffmpeg-core.wasm`, 'application/wasm'),
-    })
+    await ffmpeg.load({ coreURL, wasmURL })
     loaded = true
   }
   return ffmpeg
@@ -52,6 +49,10 @@ export async function releaseFFmpeg(): Promise<void> {
   const next = waiting.shift()
   if (next) next()
   else held = false
+}
+
+export function videoCodecArgs(ext: string): string[] {
+  return ext === 'webm' ? ['-c:v', 'libvpx', '-b:v', '2M'] : []
 }
 
 export function safeExt(file: File, fallback: string): string {
