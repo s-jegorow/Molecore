@@ -64,6 +64,21 @@ def test_parent_can_be_set_and_cleared(client):
     assert r.json()["parent_id"] is None
 
 
+def test_outdated_content_is_rejected(client):
+    page = _create(client)
+    url = f"/api/pages/{page['id']}"
+    first = {"time": 100, "blocks": [{"type": "paragraph", "data": {"text": "first"}}]}
+    second = {"time": 200, "blocks": [{"type": "paragraph", "data": {"text": "second"}}]}
+
+    assert client.put(url, json={"content": first, "base_time": None}).status_code == 200
+    assert client.put(url, json={"content": second, "base_time": None}).status_code == 409
+    assert client.get(url).json()["content"] == first
+
+    assert client.put(url, json={"content": second, "base_time": 100}).status_code == 200
+    assert client.put(url, json={"content": second, "base_time": 100}).status_code == 200
+    assert client.put(url, json={"content": first}).status_code == 200
+
+
 def test_cycle_rejected(client):
     a = _create(client, "A")
     b = _create(client, "B", parent_id=a["id"])

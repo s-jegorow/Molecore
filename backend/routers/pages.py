@@ -58,6 +58,15 @@ def find_user_page(db: Session, page_id: int, user_id: str) -> Optional[Page]:
     ).first()
 
 
+def is_outdated(page: Page, page_data: PageUpdate) -> bool:
+    if page_data.content is None or "base_time" not in page_data.model_fields_set:
+        return False
+    current = load_content(page.content)
+    if current["blocks"] == page_data.content.get("blocks"):
+        return False
+    return current.get("time") != page_data.base_time
+
+
 def would_create_cycle(db: Session, page_id: int, new_parent_id: int, user_id: str) -> bool:
     visited: set = set()
     current_id: Optional[int] = new_parent_id
@@ -253,6 +262,9 @@ def update_page(
             raise HTTPException(status_code=400, detail="Parent page not found")
         if page_data.parent_id == page_id or would_create_cycle(db, page_id, page_data.parent_id, user_id):
             raise HTTPException(status_code=400, detail="Setting this parent would create a circular reference")
+
+    if is_outdated(page, page_data):
+        raise HTTPException(status_code=409, detail="Page was changed somewhere else")
 
     if page_data.title is not None:
         page.title = page_data.title

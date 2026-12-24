@@ -45,6 +45,7 @@ export interface PageUpdate {
   icon?: string | null
   header?: string | null
   order?: number
+  base_time?: number | null
 }
 
 export interface EditorJSContent {

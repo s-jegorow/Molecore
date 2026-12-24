@@ -1,15 +1,21 @@
-import { getTodo, updatePage } from './api'
+import { getTodo } from './api'
+import { PanelSaver } from './PanelSaver'
 
 interface TodoItem {
   text: string
   checked: boolean
 }
 
-let todoId: number | null = null
 let items: TodoItem[] = []
 let isOpen = false
 let showProgress = false
-let saveTimeout: ReturnType<typeof setTimeout> | null = null
+
+const saver = new PanelSaver({
+  name: 'Your todo list',
+  errorElementId: 'todo-save-error',
+  getBlocks: () => items.length > 0 ? [{ type: 'checklist', data: { items } }] : [],
+  reload: loadTodo
+})
 
 export function initTodo() {
   document.getElementById('todo-tab')?.addEventListener('click', () => {
@@ -30,23 +36,15 @@ export function initTodo() {
     updateProgress()
   })
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') flushTodo()
-  })
-  window.addEventListener('beforeunload', (e) => {
-    if (!saveTimeout) return
-    flushTodo()
-    e.preventDefault()
-    e.returnValue = ''
-  })
-
   loadTodo()
 }
 
 async function loadTodo() {
   try {
     const page = await getTodo()
-    todoId = page.id
+    if (saver.hasUnsavedChanges()) return
+
+    saver.setPage(page)
     const blocks = page.content?.blocks || []
     const checklist = blocks.find((b: any) => b.type === 'checklist')
     items = checklist?.data?.items || []
@@ -65,21 +63,21 @@ function addItem() {
   input.value = ''
   renderList()
   updateProgress()
-  debounceSave()
+  saver.schedule(800)
 }
 
 function toggleItem(index: number) {
   items[index].checked = !items[index].checked
   renderList()
   updateProgress()
-  debounceSave()
+  saver.schedule(800)
 }
 
 function deleteItem(index: number) {
   items.splice(index, 1)
   renderList()
   updateProgress()
-  debounceSave()
+  saver.schedule(800)
 }
 
 function renderList() {
@@ -121,35 +119,6 @@ function updateProgress() {
   const done = items.filter(i => i.checked).length
   el.textContent = `${done} / ${items.length}`
   el.style.display = 'inline'
-}
-
-function debounceSave() {
-  if (saveTimeout) clearTimeout(saveTimeout)
-  saveTimeout = setTimeout(() => saveTodo(), 800)
-}
-
-function flushTodo() {
-  if (!saveTimeout) return
-  clearTimeout(saveTimeout)
-  saveTodo(true)
-}
-
-async function saveTodo(keepalive = false) {
-  saveTimeout = null
-  if (todoId === null) return
-  try {
-    await updatePage(todoId, {
-      content: {
-        time: Date.now(),
-        blocks: items.length > 0
-          ? [{ type: 'checklist', data: { items } }]
-          : [],
-        version: '2.28.2'
-      }
-    }, { keepalive })
-  } catch (e) {
-    console.error('Failed to save todos:', e)
-  }
 }
 
 function openTodo() {

@@ -16,6 +16,8 @@ async function getAuthHeaders(): Promise<HeadersInit> {
   }
 }
 
+export class ConflictError extends Error {}
+
 async function errorDetail(response: Response, fallback: string): Promise<string> {
   try {
     const data = await response.json()
@@ -64,9 +66,10 @@ export async function searchPages(query: string): Promise<SearchResult[]> {
   return response.json()
 }
 
-export async function getPage(id: number): Promise<Page> {
+export async function getPage(id: number, options: { skipCache?: boolean } = {}): Promise<Page> {
   const response = await fetch(`${base()}/pages/${id}`, {
-    headers: await getAuthHeaders()
+    headers: await getAuthHeaders(),
+    cache: options.skipCache ? 'no-store' : 'default'
   })
   if (!response.ok) throw new Error('Failed to fetch page')
   return response.json()
@@ -103,6 +106,7 @@ export async function updatePage(id: number, data: PageUpdate, options: { keepal
     body,
     keepalive: !!options.keepalive && body.length < 60000
   })
+  if (response.status === 409) throw new ConflictError('This page was changed somewhere else')
   if (!response.ok) throw new Error(await errorDetail(response, 'Failed to update page'))
   return response.json()
 }

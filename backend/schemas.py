@@ -23,6 +23,7 @@ class PageUpdate(BaseModel):
     icon: Optional[str] = Field(None, max_length=200)
     header: Optional[str] = Field(None, max_length=500)
     order: Optional[int] = None
+    base_time: Optional[int] = None
 
 
 class PageMeta(BaseModel):

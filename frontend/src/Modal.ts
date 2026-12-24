@@ -7,6 +7,7 @@ export interface ModalOptions {
   onConfirm?: () => void
   onCancel?: () => void
   showCancel?: boolean
+  dismissible?: boolean
 }
 
 class ModalManager {
@@ -49,6 +50,22 @@ class ModalManager {
         confirmText: 'Confirm',
         cancelText: 'Cancel',
         showCancel: true,
+        onConfirm: () => resolve(true),
+        onCancel: () => resolve(false)
+      })
+    })
+  }
+
+  askKeepMine(name: string): Promise<boolean> {
+    return new Promise(async (resolve) => {
+      await this.show({
+        title: 'Newer version found',
+        message: `${name} was changed somewhere else in the meantime. Which version do you want to keep?`,
+        type: 'warning',
+        confirmText: 'Keep mine',
+        cancelText: 'Load newer',
+        showCancel: true,
+        dismissible: false,
         onConfirm: () => resolve(true),
         onCancel: () => resolve(false)
       })
@@ -159,7 +176,8 @@ class ModalManager {
       cancelText = 'Cancel',
       onConfirm,
       onCancel,
-      showCancel = false
+      showCancel = false,
+      dismissible = showCancel
     } = options
 
     const modal = document.createElement('div')
@@ -196,20 +214,20 @@ class ModalManager {
 
     const handleConfirm = () => {
       document.removeEventListener('keydown', handleEscape)
-      this.close()
+      this.close(modal)
       onConfirm?.()
     }
 
     const handleCancel = () => {
       document.removeEventListener('keydown', handleEscape)
-      this.close()
+      this.close(modal)
       onCancel?.()
     }
 
     confirmBtn.addEventListener('click', handleConfirm)
 
     // info/success/error only close via ok
-    if (showCancel) {
+    if (dismissible) {
       overlay.addEventListener('click', handleCancel)
 
       document.addEventListener('keydown', handleEscape)
@@ -227,11 +245,10 @@ class ModalManager {
     })
   }
 
-  close() {
-    const modal = this.activeModal
+  close(modal: HTMLElement | null = this.activeModal) {
     if (modal) {
       modal.classList.remove('alert-modal-show')
-      this.activeModal = null
+      if (modal === this.activeModal) this.activeModal = null
       this.closePromise = new Promise((resolve) => {
         setTimeout(() => {
           modal.remove()

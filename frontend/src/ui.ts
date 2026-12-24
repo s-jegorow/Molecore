@@ -6,6 +6,7 @@ import { isImageIcon } from './utils'
 import { openMovePicker } from './quickSwitcher'
 import { Modal } from './Modal'
 import { stopRepositioning } from './headerPosition'
+import { flushSave, hasPendingSave, navigateToHomePage, rememberSavedState } from './pages'
 
 let activePageId: number | null = null
 let allPages: PageMeta[] = []
@@ -92,7 +93,6 @@ export function initPageList(onPageSelect: PageSelectCallback) {
   if (demoBackBtn) {
     demoBackBtn.addEventListener('click', async () => {
       closeMobileMenu()
-      const { navigateToHomePage } = await import('./pages')
       await navigateToHomePage()
     })
   }
@@ -592,11 +592,21 @@ export function initReadMode() {
     }
   }
 
-  function toggleReadMode() {
+  async function toggleReadMode() {
     if (appState.isOffline) return
+
+    if (!isReadMode) {
+      await flushSave(false, true)
+      if (hasPendingSave()) {
+        await Modal.error('Your last changes could not be saved yet. Please try again in a moment.')
+        return
+      }
+    }
+
     isReadMode = !isReadMode
     localStorage.setItem('readMode', String(isReadMode))
-    applyReadMode()
+    await applyReadMode()
+    if (!isReadMode) await rememberSavedState()
   }
 
   if (isReadMode) {

@@ -28,11 +28,8 @@ export default class ParagraphWithBlanks {
   }
 
   merge(data: { text: string }): void {
-    const newData = {
-      text: this._data.text + data.text
-    }
-    this._data = newData
-    this._element.innerHTML = newData.text || ''
+    this._element.insertAdjacentHTML('beforeend', data.text)
+    this._element.normalize()
   }
 
   save(element: HTMLElement): { text: string } {

@@ -1,6 +1,7 @@
-import { getPage, getPages, updatePage, deletePage, getPreferences, uploadFile } from './api'
+import { ConflictError, getPage, getPages, updatePage, deletePage, getPreferences, uploadFile } from './api'
 import { setActivePage, refreshSidebar } from './ui'
 import { appState } from './state'
+import type { PageUpdate } from './types'
 import { Modal } from './Modal'
 import { initCalloutObserver } from './CalloutBlock'
 import { getHeaderPosition, initHeaderPosition, setHeaderPosition, stopRepositioning } from './headerPosition'
@@ -89,7 +90,7 @@ function updateHeaderImage(headerPath: string | null | undefined) {
 
 let loadSeq = 0
 
-export async function loadPage(pageId: number) {
+export async function loadPage(pageId: number, options: { skipSave?: boolean } = {}) {
   const seq = ++loadSeq
   if (appState.isDemo) {
     const welcomeScreen = document.getElementById('welcome-screen')
@@ -98,7 +99,16 @@ export async function loadPage(pageId: number) {
     if (appContent) appContent.classList.add('active')
   }
 
-  await flushSave(false, true)
+  if (!options.skipSave) {
+    await savePending(false, true)
+    outdatedPageId = null
+    if (saveFailed && !(await confirmLeaveUnsaved())) {
+      if (appState.currentPageId) setActivePage(appState.currentPageId)
+      return
+    }
+    if (seq !== loadSeq) return
+  }
+  discardPendingSave()
 
   try {
     const page = await getPage(pageId)
@@ -128,6 +138,8 @@ export async function loadPage(pageId: number) {
     setHeaderPosition((page.content as any)?.header_position)
 
     appState.currentPageId = pageId
+    savedTime = page.content.time ?? null
+    savedTitle = page.title
     lastSavedSnapshot = await currentSnapshot()
 
     if (appState.editor && appState.undoManager) {
@@ -196,6 +208,10 @@ let saveTimer: number | null = null
 let dirtyPageId: number | null = null
 let saveInFlight: Promise<void> | null = null
 let lastSavedSnapshot = ''
+let savedTime: number | null = null
+let savedTitle = ''
+let saveFailed = false
+let outdatedPageId: number | null = null
 
 function clearSaveTimer(): void {
   if (saveTimer !== null) {
@@ -204,8 +220,25 @@ function clearSaveTimer(): void {
   }
 }
 
+function discardPendingSave(): void {
+  clearSaveTimer()
+  dirtyPageId = null
+  saveFailed = false
+}
+
+function confirmLeaveUnsaved(): Promise<boolean> {
+  return Modal.confirm(
+    'Your last changes could not be saved. If you leave this page now, they are lost.',
+    'Leave without saving?'
+  )
+}
+
+function isReadOnly(): boolean {
+  return appState.editor?.readOnly.isEnabled ?? false
+}
+
 async function currentSnapshot(): Promise<string> {
-  if (!appState.editor) return ''
+  if (!appState.editor || isReadOnly()) return ''
   const content = await appState.editor.save()
   const titleInput = document.getElementById('page-title') as HTMLTextAreaElement | null
   return JSON.stringify({
@@ -216,7 +249,7 @@ async function currentSnapshot(): Promise<string> {
   })
 }
 
-async function saveNow(pageId: number, keepalive: boolean): Promise<void> {
+async function saveNow(pageId: number, keepalive: boolean, overwrite = false): Promise<void> {
   try {
     const editor = appState.editor!
     await editor.isReady
@@ -230,29 +263,51 @@ async function saveNow(pageId: number, keepalive: boolean): Promise<void> {
 
     const snapshot = JSON.stringify({ blocks: content.blocks, title, color: titleColor, position: headerPosition })
     if (snapshot !== lastSavedSnapshot) {
-      await updatePage(pageId, { content, title }, { keepalive })
+      const data: PageUpdate = { content }
+      if (title !== savedTitle) data.title = title
+      if (!overwrite) data.base_time = savedTime
+
+      await updatePage(pageId, data, { keepalive })
+      savedTime = content.time ?? null
+      savedTitle = title
       lastSavedSnapshot = snapshot
     }
+    saveFailed = false
     setSyncIndicator('ok')
   } catch (error) {
+    if (error instanceof ConflictError) {
+      await resolveConflict(pageId)
+      return
+    }
+
     console.error('Auto-save failed:', error)
     setSyncIndicator('error')
-    if (dirtyPageId === null && appState.currentPageId === pageId) {
-      dirtyPageId = pageId
-      clearSaveTimer()
-      saveTimer = window.setTimeout(() => { flushSave() }, 5000)
-    }
+    if (appState.currentPageId !== pageId) return
+    saveFailed = true
+    dirtyPageId = pageId
+    clearSaveTimer()
+    saveTimer = window.setTimeout(() => { flushSave() }, 5000)
   }
 }
 
-export async function flushSave(keepalive = false, force = false): Promise<void> {
+async function resolveConflict(pageId: number): Promise<void> {
+  setSyncIndicator('error')
+  if (await Modal.askKeepMine('This page')) {
+    await saveNow(pageId, false, true)
+  } else {
+    discardPendingSave()
+    outdatedPageId = pageId
+  }
+}
+
+async function savePending(keepalive: boolean, force: boolean): Promise<void> {
   clearSaveTimer()
   if (saveInFlight) await saveInFlight
   if (force && appState.currentPageId) dirtyPageId = appState.currentPageId
   if (dirtyPageId === null) return
   const pageId = dirtyPageId
   dirtyPageId = null
-  if (appState.isDemo || !appState.editor || pageId !== appState.currentPageId) return
+  if (appState.isDemo || !appState.editor || isReadOnly() || pageId !== appState.currentPageId) return
 
   saveInFlight = saveNow(pageId, keepalive).finally(() => {
     saveInFlight = null
@@ -260,12 +315,45 @@ export async function flushSave(keepalive = false, force = false): Promise<void>
   await saveInFlight
 }
 
+export async function flushSave(keepalive = false, force = false): Promise<void> {
+  await savePending(keepalive, force)
+  if (outdatedPageId === null) return
+
+  const pageId = outdatedPageId
+  outdatedPageId = null
+  await loadPage(pageId, { skipSave: true })
+}
+
 export function hasPendingSave(): boolean {
   return dirtyPageId !== null || saveInFlight !== null
 }
 
+export async function rememberSavedState(): Promise<void> {
+  if (lastSavedSnapshot === '') lastSavedSnapshot = await currentSnapshot()
+}
+
+async function refreshCurrentPage(): Promise<void> {
+  const pageId = appState.currentPageId
+  if (!pageId || appState.isDemo || appState.isOffline) return
+
+  if (hasPendingSave()) {
+    await flushSave()
+    return
+  }
+
+  try {
+    const page = await getPage(pageId, { skipCache: true })
+    if (appState.currentPageId !== pageId || hasPendingSave()) return
+
+    const isOutdated = (page.content.time ?? null) !== savedTime || page.title !== savedTitle
+    if (isOutdated) await loadPage(pageId)
+  } catch (error) {
+    console.error('Failed to check for a newer version:', error)
+  }
+}
+
 export async function scheduleAutoSave(): Promise<void> {
-  if (appState.isDemo) return
+  if (appState.isDemo || isReadOnly()) return
   const pageId = appState.currentPageId
   if (!pageId) return
   if (Date.now() > appState.suppressIdleUntil) setSyncIndicator('idle')
@@ -330,13 +418,17 @@ export function setupPageTitleHandler(): void {
   window.addEventListener('resize', () => resizeTitle(pageTitleInput))
 
   pageTitleInput.addEventListener('blur', async () => {
-    if (!appState.currentPageId) return
+    const pageId = appState.currentPageId
+    if (!pageId) return
 
     const newTitle = pageTitleInput.value || 'Untitled'
 
     try {
-      await updatePage(appState.currentPageId, { title: newTitle })
-      const pageItems = document.querySelectorAll(`[data-page-id="${appState.currentPageId}"]`)
+      if (newTitle !== savedTitle) {
+        await updatePage(pageId, { title: newTitle })
+        if (appState.currentPageId === pageId) savedTitle = newTitle
+      }
+      const pageItems = document.querySelectorAll(`[data-page-id="${pageId}"]`)
       pageItems.forEach(pageItem => {
         const titleEl = pageItem.querySelector('.page-title')
         if (titleEl) {
@@ -383,6 +475,8 @@ function setupDeleteButton(): void {
 
     try {
       await deletePage(appState.currentPageId, cascade)
+      discardPendingSave()
+      appState.currentPageId = null
       await refreshSidebar()
       await navigateToHomePage()
     } catch (error: any) {
@@ -436,6 +530,7 @@ export function setupPageEventListeners(): void {
 function setupUnloadSave(): void {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') flushSave(true, true)
+    else refreshCurrentPage()
   })
   window.addEventListener('beforeunload', (e) => {
     if (!hasPendingSave()) return

@@ -1,9 +1,15 @@
-import { getNotepad, updatePage } from './api'
+import { getNotepad } from './api'
+import { PanelSaver } from './PanelSaver'
 
-let notepadId: number | null = null
 let notepadContent: string = ''
-let saveTimeout: ReturnType<typeof setTimeout> | null = null
 let isOpen = false
+
+const saver = new PanelSaver({
+  name: 'Your notepad',
+  errorElementId: 'notepad-save-error',
+  getBlocks: () => notepadContent.split('\n').map(line => ({ type: 'paragraph', data: { text: line } })),
+  reload: loadNotepad
+})
 
 export function initNotepad() {
   const tab = document.getElementById('notepad-tab')
@@ -27,17 +33,7 @@ export function initNotepad() {
 
   textarea.addEventListener('input', () => {
     notepadContent = textarea.value
-    debounceSave()
-  })
-
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') flushNotepad()
-  })
-  window.addEventListener('beforeunload', (e) => {
-    if (!saveTimeout) return
-    flushNotepad()
-    e.preventDefault()
-    e.returnValue = ''
+    saver.schedule(1000)
   })
 
   loadNotepad()
@@ -46,7 +42,9 @@ export function initNotepad() {
 async function loadNotepad() {
   try {
     const notepad = await getNotepad()
-    notepadId = notepad.id
+    if (saver.hasUnsavedChanges()) return
+
+    saver.setPage(notepad)
     const blocks = notepad.content?.blocks || []
     notepadContent = blocks
       .filter((b: any) => b.type === 'paragraph')
@@ -59,39 +57,6 @@ async function loadNotepad() {
     }
   } catch (e) {
     console.error('Failed to load notepad:', e)
-  }
-}
-
-function debounceSave() {
-  if (saveTimeout) clearTimeout(saveTimeout)
-  saveTimeout = setTimeout(() => saveNotepad(), 1000)
-}
-
-function flushNotepad() {
-  if (!saveTimeout) return
-  clearTimeout(saveTimeout)
-  saveNotepad(true)
-}
-
-async function saveNotepad(keepalive = false) {
-  saveTimeout = null
-  if (notepadId === null) return
-
-  const blocks = notepadContent.split('\n').map(line => ({
-    type: 'paragraph',
-    data: { text: line }
-  }))
-
-  try {
-    await updatePage(notepadId, {
-      content: {
-        time: Date.now(),
-        blocks,
-        version: '2.28.2'
-      }
-    }, { keepalive })
-  } catch (e) {
-    console.error('Failed to save notepad:', e)
   }
 }
 
