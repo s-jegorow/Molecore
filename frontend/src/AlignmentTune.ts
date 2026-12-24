@@ -54,7 +54,7 @@ export default class AlignmentTune {
           if (this.data.alignment) button.classList.add('active')
         }
 
-        try { this.block.dispatchChange() } catch (_) {}
+        this.block.dispatchChange()
       }, true)
 
       this.wrapper!.appendChild(button)

@@ -23,15 +23,15 @@ export default class EmbedBlock {
     this.wrapper.classList.add('embed-block')
 
     if (this.data.url) {
-      this._createEmbed()
+      this.createEmbed()
     } else {
-      this._createUrlInput()
+      this.createUrlInput()
     }
 
     return this.wrapper
   }
 
-  private _createUrlInput() {
+  private createUrlInput() {
     if (!this.wrapper) return
 
     const inputContainer = document.createElement('div')
@@ -73,7 +73,7 @@ export default class EmbedBlock {
       }
 
       this.data.url = extractedUrl
-      this._createEmbed()
+      this.createEmbed()
     }
 
     submitBtn.addEventListener('click', handleSubmit)
@@ -90,7 +90,7 @@ export default class EmbedBlock {
     setTimeout(() => input.focus(), 0)
   }
 
-  private _createEmbed() {
+  private createEmbed() {
     if (!this.wrapper || !this.data.url) return
 
     try {
@@ -125,7 +125,7 @@ export default class EmbedBlock {
       editBtn.innerHTML = '✎'
       editBtn.title = 'Edit URL'
       editBtn.addEventListener('click', () => {
-        this._createUrlInput()
+        this.createUrlInput()
       })
 
       const deleteBtn = document.createElement('button')
@@ -134,7 +134,7 @@ export default class EmbedBlock {
       deleteBtn.title = 'Remove embed'
       deleteBtn.addEventListener('click', () => {
         this.data = { height: 400 }
-        this._createUrlInput()
+        this.createUrlInput()
       })
 
       const resizeBtn = document.createElement('button')

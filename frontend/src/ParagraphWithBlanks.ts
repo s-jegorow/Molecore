@@ -1,16 +1,16 @@
 export default class ParagraphWithBlanks {
-  private _element: HTMLDivElement
-  private _data: { text: string }
+  private element: HTMLDivElement
+  private data: { text: string }
   private api: any
   private readOnly: boolean
 
   constructor({ data, api, readOnly }: any) {
     this.api = api
     this.readOnly = readOnly
-    this._data = {
+    this.data = {
       text: data.text || ''
     }
-    this._element = this.drawView()
+    this.element = this.drawView()
   }
 
   drawView(): HTMLDivElement {
@@ -18,18 +18,18 @@ export default class ParagraphWithBlanks {
     div.classList.add('ce-paragraph')
     div.contentEditable = this.readOnly ? 'false' : 'true'
     div.dataset.placeholder = this.api.i18n?.t('') || ''
-    div.innerHTML = this._data.text || ''
+    div.innerHTML = this.data.text || ''
 
     return div
   }
 
   render(): HTMLElement {
-    return this._element
+    return this.element
   }
 
   merge(data: { text: string }): void {
-    this._element.insertAdjacentHTML('beforeend', data.text)
-    this._element.normalize()
+    this.element.insertAdjacentHTML('beforeend', data.text)
+    this.element.normalize()
   }
 
   save(element: HTMLElement): { text: string } {
@@ -42,8 +42,8 @@ export default class ParagraphWithBlanks {
     const data = {
       text: event.detail.data.innerHTML
     }
-    this._data = data
-    this._element.innerHTML = data.text || ''
+    this.data = data
+    this.element.innerHTML = data.text || ''
   }
 
   static get conversionConfig() {

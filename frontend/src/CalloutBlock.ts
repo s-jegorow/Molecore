@@ -36,7 +36,7 @@ export default class CalloutBlock {
     this.wrapper.setAttribute('data-callout-items', String(this.data.items))
     this.wrapper.setAttribute('data-callout-color', this.data.color)
 
-    this._applyColor()
+    this.applyColor()
 
     this.wrapper.innerHTML = ''
 
@@ -78,7 +78,7 @@ export default class CalloutBlock {
       btn.addEventListener('pointerdown', (e: Event) => {
         e.preventDefault()
         this.data.color = name
-        this._applyColor()
+        this.applyColor()
         if (this.wrapper) {
           this.wrapper.setAttribute('data-callout-color', name)
         }
@@ -98,7 +98,7 @@ export default class CalloutBlock {
 
   static get sanitize() { return {} }
 
-  private _applyColor() {
+  private applyColor() {
     if (!this.wrapper) return
     const c = BLOCK_COLORS[this.data.color] || BLOCK_COLORS[DEFAULT_COLOR]
     this.wrapper.style.background = c.bg
@@ -106,40 +106,40 @@ export default class CalloutBlock {
   }
 }
 
-const _headerPositions = new Map<string, number>()
-let _fixingHeaderFk: string | null = null
-let _draggedBlock: Element | null = null
-let _draggedFromIdx = -1
+const headerPositions = new Map<string, number>()
+let fixingHeaderFk: string | null = null
+let draggedBlock: Element | null = null
+let draggedFromIdx = -1
 
-function _pathOf(el: Element | null | undefined): string[] {
+function pathOf(el: Element | null | undefined): string[] {
   const path = el?.getAttribute('data-callout-path')
   return path ? path.split(' ') : []
 }
 
-function _isInCallout(el: Element | null | undefined, fk: string): boolean {
-  return _pathOf(el).includes(fk)
+function isInCallout(el: Element | null | undefined, fk: string): boolean {
+  return pathOf(el).includes(fk)
 }
 
-function _headerFkOf(el: Element | null | undefined): string | null {
+function headerFkOf(el: Element | null | undefined): string | null {
   return el?.querySelector('.callout-block-header')?.getAttribute('data-callout-fk') || null
 }
 
 export function getCalloutMembers(blockEl: Element): Element[] {
-  const fk = _headerFkOf(blockEl)
+  const fk = headerFkOf(blockEl)
   if (!fk) return []
-  return Array.from(document.querySelectorAll('.ce-block')).filter(b => _isInCallout(b, fk))
+  return Array.from(document.querySelectorAll('.ce-block')).filter(b => isInCallout(b, fk))
 }
 
-function _getHeaderIdx(fk: string): number {
+function getHeaderIdx(fk: string): number {
   const blocks = Array.from(document.querySelectorAll('.ce-block'))
-  return blocks.findIndex(b => _headerFkOf(b) === fk)
+  return blocks.findIndex(b => headerFkOf(b) === fk)
 }
 
-function _getNextChildToMove(fk: string, currentHeaderIdx: number, movedDown: boolean): number {
+function getNextChildToMove(fk: string, currentHeaderIdx: number, movedDown: boolean): number {
   const blocks = Array.from(document.querySelectorAll('.ce-block'))
   const children: number[] = []
   blocks.forEach((b, i) => {
-    if (i !== currentHeaderIdx && _isInCallout(b, fk)) {
+    if (i !== currentHeaderIdx && isInCallout(b, fk)) {
       children.push(i)
     }
   })
@@ -157,16 +157,16 @@ function _getNextChildToMove(fk: string, currentHeaderIdx: number, movedDown: bo
   }
 }
 
-function _adoptDropPosition(blocks: Element[], dragged: Element) {
-  const fk = _headerFkOf(dragged)
-  const group = fk ? blocks.filter(b => b === dragged || _isInCallout(b, fk)) : [dragged]
+function adoptDropPosition(blocks: Element[], dragged: Element) {
+  const fk = headerFkOf(dragged)
+  const group = fk ? blocks.filter(b => b === dragged || isInCallout(b, fk)) : [dragged]
   const first = blocks.indexOf(group[0])
   const last = blocks.indexOf(group[group.length - 1])
 
   const before = blocks[first - 1]
-  const beforeFk = _headerFkOf(before)
-  const insideBefore = beforeFk ? [..._pathOf(before), beforeFk] : _pathOf(before)
-  const insideAfter = _pathOf(blocks[last + 1])
+  const beforeFk = headerFkOf(before)
+  const insideBefore = beforeFk ? [...pathOf(before), beforeFk] : pathOf(before)
+  const insideAfter = pathOf(blocks[last + 1])
   const newAncestors: string[] = []
   while (
     newAncestors.length < Math.min(insideBefore.length, insideAfter.length) &&
@@ -175,9 +175,9 @@ function _adoptDropPosition(blocks: Element[], dragged: Element) {
     newAncestors.push(insideBefore[newAncestors.length])
   }
 
-  const oldAncestorCount = _pathOf(dragged).length
+  const oldAncestorCount = pathOf(dragged).length
   group.forEach(el => {
-    const path = [...newAncestors, ..._pathOf(el).slice(oldAncestorCount)]
+    const path = [...newAncestors, ...pathOf(el).slice(oldAncestorCount)]
     if (path.length > 0) el.setAttribute('data-callout-path', path.join(' '))
     else el.removeAttribute('data-callout-path')
   })
@@ -189,13 +189,13 @@ export function applyCalloutForeignKeys(): boolean {
 
     // editorjs only moves the dragged block, so we drag the callout children along ourselves
     const editor = appState.editor
-    if (!_fixingHeaderFk && editor) {
+    if (!fixingHeaderFk && editor) {
       for (let idx = 0; idx < blockArray.length; idx++) {
-        const fk = _headerFkOf(blockArray[idx])
+        const fk = headerFkOf(blockArray[idx])
         if (!fk) continue
 
-        const prevIdx = _headerPositions.get(fk)
-        _headerPositions.set(fk, idx)
+        const prevIdx = headerPositions.get(fk)
+        headerPositions.set(fk, idx)
 
         if (prevIdx === undefined || prevIdx === idx) continue
 
@@ -203,20 +203,20 @@ export function applyCalloutForeignKeys(): boolean {
 
         let moveCount = 0
         for (let attempt = 0; attempt < 50; attempt++) {
-          const hIdx = _getHeaderIdx(fk)
+          const hIdx = getHeaderIdx(fk)
           if (hIdx < 0) break
-          const childIdx = _getNextChildToMove(fk, hIdx, movedDown)
+          const childIdx = getNextChildToMove(fk, hIdx, movedDown)
           if (childIdx < 0) break
           editor.blocks.move(childIdx < hIdx ? hIdx : hIdx + 1, childIdx)
           moveCount++
         }
 
-        const finalIdx = _getHeaderIdx(fk)
-        if (finalIdx >= 0) _headerPositions.set(fk, finalIdx)
+        const finalIdx = getHeaderIdx(fk)
+        if (finalIdx >= 0) headerPositions.set(fk, finalIdx)
 
         if (moveCount > 0) {
-          _fixingHeaderFk = fk
-          setTimeout(() => { _fixingHeaderFk = null }, 500)
+          fixingHeaderFk = fk
+          setTimeout(() => { fixingHeaderFk = null }, 500)
           blockArray = Array.from(document.querySelectorAll('.ce-block'))
           break
         }
@@ -224,9 +224,9 @@ export function applyCalloutForeignKeys(): boolean {
       }
     }
 
-    if (_draggedBlock && blockArray.includes(_draggedBlock) && blockArray.indexOf(_draggedBlock) !== _draggedFromIdx) {
-      _adoptDropPosition(blockArray, _draggedBlock)
-      _draggedBlock = null
+    if (draggedBlock && blockArray.includes(draggedBlock) && blockArray.indexOf(draggedBlock) !== draggedFromIdx) {
+      adoptDropPosition(blockArray, draggedBlock)
+      draggedBlock = null
     }
 
     blockArray.forEach((block, idx) => {
@@ -237,9 +237,9 @@ export function applyCalloutForeignKeys(): boolean {
       const storedItems = parseInt(header.getAttribute('data-callout-items') || '0', 10)
       let newItems = 0
       for (let i = idx + 1; i < blockArray.length; i++) {
-        if (_isInCallout(blockArray[i], fk)) newItems = i - idx
+        if (isInCallout(blockArray[i], fk)) newItems = i - idx
       }
-      if (newItems !== storedItems) _setCalloutItems(header, newItems)
+      if (newItems !== storedItems) setCalloutItems(header, newItems)
     })
 
     blockArray.forEach(block => {
@@ -274,7 +274,7 @@ export function applyCalloutForeignKeys(): boolean {
 
     blockArray.forEach((block, idx) => {
       const fk = block.getAttribute('data-callout-fk')
-      if (fk && !_isInCallout(blockArray[idx + 1], fk)) {
+      if (fk && !isInCallout(blockArray[idx + 1], fk)) {
         block.setAttribute('data-callout-last', '')
       }
     })
@@ -286,28 +286,28 @@ export function applyCalloutForeignKeys(): boolean {
   }
 }
 
-function _handleDragStart(event: DragEvent) {
+function handleDragStart(event: DragEvent) {
   const target = event.target as HTMLElement
   if (!target.closest?.('.codex-editor')) return
   const blocks = Array.from(document.querySelectorAll('.ce-block'))
   const currentIdx = appState.editor?.blocks.getCurrentBlockIndex() ?? -1
   const block = target.closest('.ce-block') || blocks[currentIdx]
   if (!block) return
-  _draggedBlock = block
-  _draggedFromIdx = blocks.indexOf(block)
+  draggedBlock = block
+  draggedFromIdx = blocks.indexOf(block)
 }
 
-function _handleDragEnd() {
-  setTimeout(() => { _draggedBlock = null }, 1000)
+function handleDragEnd() {
+  setTimeout(() => { draggedBlock = null }, 1000)
 }
 
 const ENTER_BLOCK_TYPES = ['paragraph', 'header']
 
-function _getCalloutHeader(fk: string): HTMLElement | null {
+function getCalloutHeader(fk: string): HTMLElement | null {
   return document.querySelector(`.callout-block-header[data-callout-fk="${CSS.escape(fk)}"]`)
 }
 
-function _setCalloutItems(header: HTMLElement, items: number) {
+function setCalloutItems(header: HTMLElement, items: number) {
   header.setAttribute('data-callout-items', String(items))
   const headerBlock = header.closest('.ce-block') as HTMLElement | null
   if (headerBlock) {
@@ -315,7 +315,7 @@ function _setCalloutItems(header: HTMLElement, items: number) {
   }
 }
 
-function _handleCalloutEnter(event: KeyboardEvent) {
+function handleCalloutEnter(event: KeyboardEvent) {
   if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return
 
   const editor = appState.editor
@@ -325,11 +325,11 @@ function _handleCalloutEnter(event: KeyboardEvent) {
   const fk = block.getAttribute('data-callout-fk')
   if (!fk) return
 
-  const header = _getCalloutHeader(fk)
+  const header = getCalloutHeader(fk)
   if (!header) return
 
   const nextBlock = block.nextElementSibling as HTMLElement | null
-  if (_isInCallout(nextBlock, fk)) return
+  if (isInCallout(nextBlock, fk)) return
 
   const blockType = editor.blocks.getBlockByElement(block)?.name || ''
   const path = block.getAttribute('data-callout-path') || fk
@@ -341,7 +341,7 @@ function _handleCalloutEnter(event: KeyboardEvent) {
     event.preventDefault()
     event.stopPropagation()
     block.setAttribute('data-callout-path', parentPath)
-    _setCalloutItems(header, items - 1)
+    setCalloutItems(header, items - 1)
     applyCalloutForeignKeys()
     return
   }
@@ -357,19 +357,19 @@ function _handleCalloutEnter(event: KeyboardEvent) {
   }, 20)
 }
 
-let _keydownTarget: Element | null = null
+let keydownTarget: Element | null = null
 
-let _observer: MutationObserver | null = null
-let _debounce: ReturnType<typeof setTimeout> | null = null
+let observer: MutationObserver | null = null
+let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
 export function initCalloutObserver() {
-  if (_observer) {
-    _observer.disconnect()
-    _observer = null
+  if (observer) {
+    observer.disconnect()
+    observer = null
   }
 
-  _headerPositions.clear()
-  _fixingHeaderFk = null
+  headerPositions.clear()
+  fixingHeaderFk = null
 
   const redactor = document.querySelector('.codex-editor__redactor')
   if (!redactor) {
@@ -377,24 +377,24 @@ export function initCalloutObserver() {
     return
   }
 
-  _observer = new MutationObserver(() => {
-    if (_debounce) clearTimeout(_debounce)
-    _debounce = setTimeout(() => {
+  observer = new MutationObserver(() => {
+    if (debounceTimer) clearTimeout(debounceTimer)
+    debounceTimer = setTimeout(() => {
       applyCalloutForeignKeys()
     }, 80)
   })
 
-  _observer.observe(redactor, { childList: true, subtree: true })
+  observer.observe(redactor, { childList: true, subtree: true })
 
-  document.removeEventListener('dragstart', _handleDragStart, true)
-  document.removeEventListener('dragend', _handleDragEnd, true)
-  document.addEventListener('dragstart', _handleDragStart, true)
-  document.addEventListener('dragend', _handleDragEnd, true)
+  document.removeEventListener('dragstart', handleDragStart, true)
+  document.removeEventListener('dragend', handleDragEnd, true)
+  document.addEventListener('dragstart', handleDragStart, true)
+  document.addEventListener('dragend', handleDragEnd, true)
 
-  if (_keydownTarget !== redactor) {
-    _keydownTarget?.removeEventListener('keydown', _handleCalloutEnter as EventListener, true)
-    redactor.addEventListener('keydown', _handleCalloutEnter as EventListener, true)
-    _keydownTarget = redactor
+  if (keydownTarget !== redactor) {
+    keydownTarget?.removeEventListener('keydown', handleCalloutEnter as EventListener, true)
+    redactor.addEventListener('keydown', handleCalloutEnter as EventListener, true)
+    keydownTarget = redactor
   }
 
   applyCalloutForeignKeys()

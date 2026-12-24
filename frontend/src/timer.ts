@@ -221,7 +221,8 @@ function playDing() {
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.0)
     osc.start(ctx.currentTime)
     osc.stop(ctx.currentTime + 1.0)
-  } catch (_e) {
+  } catch (error) {
+    console.error('Failed to play sound:', error)
   }
 }
 

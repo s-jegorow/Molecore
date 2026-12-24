@@ -257,7 +257,7 @@ function mountTransparent(container: HTMLElement) {
             <div id="tb-transp-swatch" style="height:32px;border-radius:6px;background:#fff;border:1px solid var(--color-border-medium)"></div>
           </div>
           <div class="toolbox-field" style="flex:1">
-            <label>Tolerance (0–80)</label>
+            <label>Tolerance (0-80)</label>
             <input type="range" id="tb-transp-tol" min="0" max="80" value="20" style="width:100%">
           </div>
         </div>

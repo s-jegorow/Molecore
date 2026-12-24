@@ -108,7 +108,7 @@ export default class ResizableImage {
         document.body.style.cursor = ''
         document.body.style.userSelect = ''
 
-        try { this.block?.dispatchChange() } catch (_) {}
+        this.block.dispatchChange()
       }
 
       resizeHandle.addEventListener('mousedown', (e) => {

@@ -33,11 +33,11 @@ export default class WrapCalloutTune {
       icon: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M7 8h10M7 12h6"/></svg>',
       title: count > 1 ? `→ Callout (${count})` : '→ Callout',
       closeOnActivate: true,
-      onActivate: () => this._wrapInCallout(),
+      onActivate: () => this.wrapInCallout(),
     }
   }
 
-  private _wrapInCallout() {
+  private wrapInCallout() {
     const fk = uid('callout')
     const color = 'blue'
 

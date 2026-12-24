@@ -141,7 +141,7 @@ function mountSplitPdf(container: HTMLElement) {
       const bytes = await file.arrayBuffer()
       const doc = await PDFDocument.load(bytes)
       totalPages = doc.getPageCount()
-      label.textContent = `Page range (1–${totalPages}, e.g. 1-3, 5)`
+      label.textContent = `Page range (1-${totalPages}, e.g. 1-3, 5)`
       form.style.display = 'flex'
     } catch {
       setStatus(container, 'tb-split-status', 'Could not read PDF.', 'error')
@@ -242,7 +242,7 @@ function mountRotatePdf(container: HTMLElement) {
       const bytes = await file.arrayBuffer()
       const doc = await PDFDocument.load(bytes)
       totalPages = doc.getPageCount()
-      rangeLabel.textContent = `Page range (1–${totalPages})`
+      rangeLabel.textContent = `Page range (1-${totalPages})`
       form.style.display = 'flex'
     } catch {
       setStatus(container, 'tb-rotate-status', 'Could not read PDF.', 'error')
@@ -318,7 +318,7 @@ function mountPdfToPng(container: HTMLElement) {
       pdfData = await file.arrayBuffer()
       const doc = await pdfjsLib.getDocument({ data: pdfData.slice(0) }).promise
       totalPages = doc.numPages
-      pageLabel.textContent = `Page (1–${totalPages})`
+      pageLabel.textContent = `Page (1-${totalPages})`
       pageInput.max = String(totalPages)
       form.style.display = 'flex'
     } catch {

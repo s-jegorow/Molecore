@@ -3,7 +3,7 @@ import { SPAN_SANITIZE } from './utils'
 export default class TooltipTool {
   private api: any
   private button: HTMLButtonElement | null = null
-  private _state: boolean = false
+  private isActive: boolean = false
   private tag: string = 'SPAN'
   private class: string = 'cdx-tooltip'
 
@@ -24,11 +24,11 @@ export default class TooltipTool {
   }
 
   get state() {
-    return this._state
+    return this.isActive
   }
 
   set state(state: boolean) {
-    this._state = state
+    this.isActive = state
     if (this.button) {
       this.button.classList.toggle(this.api.styles.inlineToolButtonActive, state)
     }
@@ -54,7 +54,7 @@ export default class TooltipTool {
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault()
-        this._applyTooltip(input.value)
+        this.applyTooltip(input.value)
         input.value = ''
       }
     })
@@ -64,34 +64,34 @@ export default class TooltipTool {
     applyBtn.textContent = '✓'
     applyBtn.classList.add('tooltip-tool-apply')
     applyBtn.addEventListener('click', () => {
-      this._applyTooltip(input.value)
+      this.applyTooltip(input.value)
       input.value = ''
     })
 
     wrapper.appendChild(input)
     wrapper.appendChild(applyBtn)
 
-    wrapper.hidden = !this._state
+    wrapper.hidden = !this.isActive
 
-    this._actionsWrapper = wrapper
+    this.actionsWrapper = wrapper
     return wrapper
   }
 
-  private _actionsWrapper: HTMLElement | null = null
+  private actionsWrapper: HTMLElement | null = null
 
   surround(_range: Range) {
-    if (this._state) {
+    if (this.isActive) {
       const tooltipEl = this.api.selection.findParentTag(this.tag, this.class)
       if (tooltipEl) {
-        this._unwrap(tooltipEl)
+        this.unwrap(tooltipEl)
       }
       this.state = false
-      if (this._actionsWrapper) this._actionsWrapper.hidden = true
+      if (this.actionsWrapper) this.actionsWrapper.hidden = true
     } else {
       this.state = true
-      if (this._actionsWrapper) {
-        this._actionsWrapper.hidden = false
-        const input = this._actionsWrapper.querySelector('input')
+      if (this.actionsWrapper) {
+        this.actionsWrapper.hidden = false
+        const input = this.actionsWrapper.querySelector('input')
         if (input) {
           setTimeout(() => input.focus(), 50)
         }
@@ -99,7 +99,7 @@ export default class TooltipTool {
     }
   }
 
-  private _applyTooltip(text: string) {
+  private applyTooltip(text: string) {
     if (!text.trim()) return
 
     const selection = window.getSelection()
@@ -121,27 +121,27 @@ export default class TooltipTool {
 
     this.api.selection.expandToTag(span)
     this.state = true
-    if (this._actionsWrapper) this._actionsWrapper.hidden = true
+    if (this.actionsWrapper) this.actionsWrapper.hidden = true
   }
 
   checkState() {
     const tooltipEl = this.api.selection.findParentTag(this.tag, this.class)
     this.state = !!tooltipEl
 
-    if (this._actionsWrapper) {
+    if (this.actionsWrapper) {
       if (tooltipEl) {
-        const input = this._actionsWrapper.querySelector('input') as HTMLInputElement
+        const input = this.actionsWrapper.querySelector('input') as HTMLInputElement
         if (input) {
           input.value = tooltipEl.dataset.tooltip || ''
         }
-        this._actionsWrapper.hidden = false
+        this.actionsWrapper.hidden = false
       } else {
-        this._actionsWrapper.hidden = true
+        this.actionsWrapper.hidden = true
       }
     }
   }
 
-  private _unwrap(el: HTMLElement) {
+  private unwrap(el: HTMLElement) {
     const parent = el.parentNode
     if (!parent) return
 

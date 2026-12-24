@@ -159,7 +159,7 @@ function renderDay(date: string, editingId: number | null) {
     <div class="cal-events-list">${eventsHtml}</div>
     <div class="cal-form">
       <input type="text" id="cal-title" placeholder="Entry..." value="${formTitle}" maxlength="500">
-      <input type="text" id="cal-time" placeholder="Time (optional, e.g. 14:00–15:00)" value="${formTime}">
+      <input type="text" id="cal-time" placeholder="Time (optional, e.g. 14:00-15:00)" value="${formTime}">
       <div class="cal-color-picker" id="cal-color-picker">${colorDots}</div>
       <div class="cal-form-btns">
         <button id="cal-save" class="cal-btn-primary">${editing ? 'Save' : 'Add'}</button>

@@ -64,10 +64,7 @@ export default class BackgroundColorTune {
           button.style.boxShadow = '0 0 0 2px rgba(33, 150, 243, 0.3)'
         }
 
-        try {
-          this.block.dispatchChange()
-        } catch (err) {
-        }
+        this.block.dispatchChange()
       }
 
       button.addEventListener('pointerdown', handleClick, true)

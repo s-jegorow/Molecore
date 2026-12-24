@@ -31,15 +31,15 @@ export default class AudioBlock {
     this.wrapper.classList.add('audio-block')
 
     if (this.data.url) {
-      this._createAudioPlayer()
+      this.createAudioPlayer()
     } else if (!this.readOnly) {
-      this._createUploader()
+      this.createUploader()
     }
 
     return this.wrapper
   }
 
-  private _createUploader() {
+  private createUploader() {
     if (!this.wrapper) return
 
     const uploader = document.createElement('div')
@@ -72,7 +72,7 @@ export default class AudioBlock {
         return
       }
 
-      await this._uploadFile(file)
+      await this.uploadFile(file)
     })
 
     this.wrapper.innerHTML = ''
@@ -80,7 +80,7 @@ export default class AudioBlock {
     this.wrapper.appendChild(input)
   }
 
-  private async _uploadFile(file: File) {
+  private async uploadFile(file: File) {
     if (!this.wrapper) return
 
     try {
@@ -88,14 +88,14 @@ export default class AudioBlock {
       this.data.url = url
       this.data.fileName = file.name
 
-      this._createAudioPlayer()
+      this.createAudioPlayer()
     } catch (error: any) {
       console.error('Upload failed:', error)
       await Modal.error(error?.message || 'Failed to upload audio file. Please try again.')
     }
   }
 
-  private _createAudioPlayer() {
+  private createAudioPlayer() {
     if (!this.wrapper || !this.data.url) return
 
     this.wrapper.innerHTML = ''
@@ -154,7 +154,7 @@ export default class AudioBlock {
     })
 
     audio.addEventListener('timeupdate', () => {
-      const current = this._formatTime(audio.currentTime)
+      const current = this.formatTime(audio.currentTime)
       currentTimeEl.textContent = current
 
       const progress = Number.isFinite(audio.duration) && audio.duration > 0 ? (audio.currentTime / audio.duration) * 100 : 0
@@ -162,7 +162,7 @@ export default class AudioBlock {
     })
 
     audio.addEventListener('loadedmetadata', () => {
-      const duration = this._formatTime(audio.duration)
+      const duration = this.formatTime(audio.duration)
       durationEl.textContent = duration
     })
 
@@ -190,13 +190,13 @@ export default class AudioBlock {
       deleteBtn.title = 'Remove audio'
       deleteBtn.addEventListener('click', () => {
         this.data = {}
-        this._createUploader()
+        this.createUploader()
       })
       player.appendChild(deleteBtn)
     }
   }
 
-  private _formatTime(seconds: number): string {
+  private formatTime(seconds: number): string {
     if (isNaN(seconds)) return '0:00'
     const mins = Math.floor(seconds / 60)
     const secs = Math.floor(seconds % 60)

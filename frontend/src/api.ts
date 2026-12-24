@@ -28,34 +28,34 @@ async function errorDetail(response: Response, fallback: string): Promise<string
   return fallback
 }
 
-let _pagesCache: { data: PageMeta[]; ts: number } | null = null
-let _pagesFetch: Promise<PageMeta[]> | null = null
+let pagesCache: { data: PageMeta[]; ts: number } | null = null
+let pagesFetch: Promise<PageMeta[]> | null = null
 const PAGES_CACHE_MS = 3000
 
 export async function getPages(): Promise<PageMeta[]> {
-  if (_pagesCache && Date.now() - _pagesCache.ts < PAGES_CACHE_MS) {
-    return _pagesCache.data
+  if (pagesCache && Date.now() - pagesCache.ts < PAGES_CACHE_MS) {
+    return pagesCache.data
   }
   // reuse the running request so pageblocks don't fetch one by one
-  if (_pagesFetch) return _pagesFetch
+  if (pagesFetch) return pagesFetch
 
-  _pagesFetch = (async () => {
+  pagesFetch = (async () => {
     const response = await fetch(`${base()}/pages`, {
       headers: await getAuthHeaders()
     })
     if (!response.ok) throw new Error('Failed to fetch pages')
     const data = await response.json()
-    _pagesCache = { data, ts: Date.now() }
+    pagesCache = { data, ts: Date.now() }
     return data as PageMeta[]
   })().finally(() => {
-    _pagesFetch = null
+    pagesFetch = null
   })
 
-  return _pagesFetch
+  return pagesFetch
 }
 
 export function invalidatePagesCache(): void {
-  _pagesCache = null
+  pagesCache = null
 }
 
 export async function searchPages(query: string): Promise<SearchResult[]> {
@@ -207,20 +207,20 @@ export async function deleteCalendarEvent(id: number): Promise<void> {
   if (!response.ok) throw new Error('Failed to delete calendar event')
 }
 
-let _prefsFetch: Promise<Record<string, any>> | null = null
+let prefsFetch: Promise<Record<string, any>> | null = null
 
 export async function getPreferences(): Promise<Record<string, any>> {
-  if (!_prefsFetch) {
-    _prefsFetch = (async () => {
+  if (!prefsFetch) {
+    prefsFetch = (async () => {
       const response = await fetch(`${base()}/preferences`, {
         headers: await getAuthHeaders()
       })
       if (!response.ok) throw new Error('Failed to fetch preferences')
       return response.json()
     })()
-    _prefsFetch.catch(() => { _prefsFetch = null })
+    prefsFetch.catch(() => { prefsFetch = null })
   }
-  return _prefsFetch
+  return prefsFetch
 }
 
 export async function updatePreferences(data: Record<string, any>): Promise<Record<string, any>> {
@@ -231,6 +231,6 @@ export async function updatePreferences(data: Record<string, any>): Promise<Reco
   })
   if (!response.ok) throw new Error('Failed to update preferences')
   const prefs = await response.json()
-  _prefsFetch = Promise.resolve(prefs)
+  prefsFetch = Promise.resolve(prefs)
   return prefs
 }

@@ -33,15 +33,15 @@ export default class FileBlock {
     this.wrapper.classList.add('file-block')
 
     if (this.data.url) {
-      this._createFileDisplay()
+      this.createFileDisplay()
     } else if (!this.readOnly) {
-      this._createUploader()
+      this.createUploader()
     }
 
     return this.wrapper
   }
 
-  private _createUploader() {
+  private createUploader() {
     if (!this.wrapper) return
 
     const uploader = document.createElement('div')
@@ -71,7 +71,7 @@ export default class FileBlock {
         return
       }
 
-      await this._uploadFile(file)
+      await this.uploadFile(file)
     })
 
     this.wrapper.innerHTML = ''
@@ -79,7 +79,7 @@ export default class FileBlock {
     this.wrapper.appendChild(input)
   }
 
-  private async _uploadFile(file: File) {
+  private async uploadFile(file: File) {
     if (!this.wrapper) return
 
     try {
@@ -89,14 +89,14 @@ export default class FileBlock {
       this.data.fileSize = file.size
       this.data.fileType = file.type
 
-      this._createFileDisplay()
+      this.createFileDisplay()
     } catch (error: any) {
       console.error('Upload failed:', error)
       await Modal.error(error?.message || 'Failed to upload file. Please try again.')
     }
   }
 
-  private _createFileDisplay() {
+  private createFileDisplay() {
     if (!this.wrapper || !this.data.url) return
 
     this.wrapper.innerHTML = ''
@@ -105,8 +105,8 @@ export default class FileBlock {
     const fileDisplay = document.createElement('div')
     fileDisplay.classList.add('file-display')
 
-    const icon = this._getFileIcon(this.data.fileName || '')
-    const formattedSize = this._formatFileSize(this.data.fileSize || 0)
+    const icon = this.getFileIcon(this.data.fileName || '')
+    const formattedSize = this.formatFileSize(this.data.fileSize || 0)
 
     fileDisplay.innerHTML = `
       <div class="file-icon">${icon}</div>
@@ -135,13 +135,13 @@ export default class FileBlock {
       deleteBtn.title = 'Remove file'
       deleteBtn.addEventListener('click', () => {
         this.data = {}
-        this._createUploader()
+        this.createUploader()
       })
       fileDisplay.appendChild(deleteBtn)
     }
   }
 
-  private _getFileIcon(fileName: string): string {
+  private getFileIcon(fileName: string): string {
     const ext = fileName.split('.').pop()?.toLowerCase()
 
     switch (ext) {
@@ -161,7 +161,7 @@ export default class FileBlock {
     }
   }
 
-  private _formatFileSize(bytes: number): string {
+  private formatFileSize(bytes: number): string {
     if (bytes === 0) return '0 Bytes'
 
     const k = 1024
