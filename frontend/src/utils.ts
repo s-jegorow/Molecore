@@ -39,6 +39,25 @@ export function addProtocol(url: string): string {
   return /^(https?:\/\/|mailto:)/i.test(url) ? url : `https://${url}`
 }
 
+export function closestElement(node: Node): Element | null {
+  return node instanceof Element ? node : node.parentElement
+}
+
+export function findInRange(range: Range, selector: string): Element[] {
+  const element = closestElement(range.commonAncestorContainer)
+  if (!element) return []
+
+  const outer = element.closest(selector)
+  if (outer) return [outer]
+  return [...element.querySelectorAll(selector)].filter(el => range.intersectsNode(el))
+}
+
+export function unwrapElement(element: Element): void {
+  const parent = element.parentNode
+  element.replaceWith(...element.childNodes)
+  parent?.normalize()
+}
+
 export const SPAN_SANITIZE = {
   span: {
     style: true,

@@ -1,4 +1,5 @@
-import { getFFmpeg, releaseFFmpeg, fetchFile, safeExt, videoCodecArgs } from './toolbox-ffmpeg'
+import { getFFmpeg, runFFmpeg, releaseFFmpeg, fetchFile, safeExt, videoCodecArgs } from './toolbox-ffmpeg'
+import { videoDropZone, progressHTML, setStatus, showProgress, hideProgress, downloadBlob } from './toolbox-helpers'
 
 export function mountVideoTool(id: string, container: HTMLElement) {
   switch (id) {
@@ -7,62 +8,6 @@ export function mountVideoTool(id: string, container: HTMLElement) {
     case 'compress': mountVideoCompress(container); break
     case 'convert':  mountVideoConvert(container);  break
   }
-}
-
-function videoDropZone(id: string): string {
-  return `
-    <label class="toolbox-drop-zone">
-      <input type="file" id="${id}" accept="video/*" style="display:none">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-        <polygon points="23 7 16 12 23 17 23 7"/>
-        <rect x="1" y="5" width="15" height="14" rx="2"/>
-      </svg>
-      <span>Drop video or click to upload</span>
-    </label>
-  `
-}
-
-function progressHTML(id: string): string {
-  return `
-    <div id="${id}" class="toolbox-progress" style="display:none">
-      <div class="toolbox-progress-bar">
-        <div class="toolbox-progress-fill" style="width:0%"></div>
-      </div>
-      <span class="toolbox-progress-label">Loading FFmpeg…</span>
-    </div>
-  `
-}
-
-function setStatus(container: HTMLElement, id: string, msg: string, type: 'info' | 'error' | 'success' = 'info') {
-  const el = container.querySelector<HTMLElement>(`#${id}`)
-  if (!el) return
-  el.textContent = msg
-  el.className = `toolbox-status toolbox-status-${type}`
-  el.style.display = msg ? 'block' : 'none'
-}
-
-function showProgress(container: HTMLElement, id: string, pct: number, label?: string) {
-  const wrap = container.querySelector<HTMLElement>(`#${id}`)
-  if (!wrap) return
-  wrap.style.display = 'block'
-  const fill  = wrap.querySelector<HTMLElement>('.toolbox-progress-fill')!
-  const lbl   = wrap.querySelector<HTMLElement>('.toolbox-progress-label')!
-  fill.style.width = pct + '%'
-  if (label) lbl.textContent = label
-}
-
-function hideProgress(container: HTMLElement, id: string) {
-  const el = container.querySelector<HTMLElement>(`#${id}`)
-  if (el) el.style.display = 'none'
-}
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 function getExt(file: File): string {
@@ -131,7 +76,7 @@ function mountVideoCrop(container: HTMLElement) {
       const inName = `in.${ext}`
       const outName = `out.${ext}`
       await ffmpeg.writeFile(inName, await fetchFile(file))
-      await ffmpeg.exec(['-i', inName, '-vf', `crop=${w}:${h}:${x}:${y}`, ...videoCodecArgs(ext), '-c:a', 'copy', outName])
+      await runFFmpeg(ffmpeg, ['-i', inName, '-vf', `crop=${w}:${h}:${x}:${y}`, ...videoCodecArgs(ext), '-c:a', 'copy', outName])
       const data = await ffmpeg.readFile(outName) as Uint8Array
       downloadBlob(new Blob([(data as unknown as ArrayBuffer)], { type: file.type }), `cropped.${ext}`)
       hideProgress(container, 'tb-vcrop-progress')
@@ -195,7 +140,7 @@ function mountVideoRotate(container: HTMLElement) {
       })
       const ext = getExt(file)
       await ffmpeg.writeFile(`in.${ext}`, await fetchFile(file))
-      await ffmpeg.exec(['-i', `in.${ext}`, '-vf', filter, ...videoCodecArgs(ext), '-c:a', 'copy', `out.${ext}`])
+      await runFFmpeg(ffmpeg, ['-i', `in.${ext}`, '-vf', filter, ...videoCodecArgs(ext), '-c:a', 'copy', `out.${ext}`])
       const data = await ffmpeg.readFile(`out.${ext}`) as Uint8Array
       downloadBlob(new Blob([(data as unknown as ArrayBuffer)], { type: file.type }), `rotated.${ext}`)
       hideProgress(container, 'tb-vrot-progress')
@@ -262,7 +207,7 @@ function mountVideoCompress(container: HTMLElement) {
       const codecArgs = ext === 'webm'
         ? ['-c:v', 'libvpx', '-crf', crf, '-b:v', '1M']
         : ['-c:v', 'libx264', '-crf', crf, '-preset', 'fast']
-      await ffmpeg.exec(['-i', `in.${ext}`, ...codecArgs, '-c:a', 'copy', `out.${ext}`])
+      await runFFmpeg(ffmpeg, ['-i', `in.${ext}`, ...codecArgs, '-c:a', 'copy', `out.${ext}`])
       const data = await ffmpeg.readFile(`out.${ext}`) as Uint8Array
       downloadBlob(new Blob([(data as unknown as ArrayBuffer)], { type: `video/${ext}` }), `compressed.${ext}`)
       hideProgress(container, 'tb-vcomp-progress')
@@ -331,7 +276,7 @@ function mountVideoConvert(container: HTMLElement) {
         mp4: 'video/mp4', webm: 'video/webm', avi: 'video/x-msvideo', mov: 'video/quicktime'
       }
       await ffmpeg.writeFile(`in.${inExt}`, await fetchFile(file))
-      await ffmpeg.exec(['-i', `in.${inExt}`, ...videoCodecArgs(fmt), outName])
+      await runFFmpeg(ffmpeg, ['-i', `in.${inExt}`, ...videoCodecArgs(fmt), outName])
       const data = await ffmpeg.readFile(outName) as Uint8Array
       downloadBlob(new Blob([(data as unknown as ArrayBuffer)], { type: mimeMap[fmt] }), outName)
       hideProgress(container, 'tb-vconv-progress')

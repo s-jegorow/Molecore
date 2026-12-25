@@ -11,6 +11,7 @@ import pytest
 _tmp = tempfile.mkdtemp(prefix="molecore-test-")
 os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL", f"sqlite:///{_tmp}/test.db")
 os.environ["UPLOAD_DIR"] = f"{_tmp}/uploads"
+os.environ["DEMO_ENABLED"] = "true"
 os.environ.setdefault("KEYCLOAK_SERVER_URL", "http://keycloak.invalid")
 os.environ.setdefault("KEYCLOAK_REALM", "test")
 os.environ.setdefault("KEYCLOAK_CLIENT_ID", "molecore")

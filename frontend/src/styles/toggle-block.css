@@ -1,0 +1,17 @@
+/* toggle block */
+body.dark-mode .toggle-block__icon > svg {
+  color: var(--color-text-primary) !important;
+  fill: currentColor !important;
+}
+
+.ce-block.toggle-block__item:not([foreignKey]) {
+  margin-left: 0 !important;
+}
+
+.toggle-block__item {
+  margin-left: 39px;
+}
+
+.ce-block:not([foreignKey]) {
+  margin-left: 0 !important;
+}

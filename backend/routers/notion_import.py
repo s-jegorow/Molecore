@@ -12,8 +12,8 @@ from sqlalchemy.orm import Session
 from auth import get_current_user
 from database import SessionLocal, get_db
 from notion_importer import ImportContext, process_directory
+from page_helpers import find_user_page
 from routers.files import read_limited
-from routers.pages import find_user_page
 
 logger = logging.getLogger("molecore")
 

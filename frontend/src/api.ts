@@ -16,6 +16,16 @@ async function getAuthHeaders(): Promise<HeadersInit> {
   }
 }
 
+export async function isDemoEnabled(): Promise<boolean> {
+  try {
+    const response = await fetch(`${API_URL}/api/config`)
+    return response.ok && (await response.json()).demo_enabled
+  } catch (error) {
+    console.error('Failed to load config:', error)
+    return false
+  }
+}
+
 export class ConflictError extends Error {}
 
 async function errorDetail(response: Response, fallback: string): Promise<string> {

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from auth import get_current_user
 from database import get_db
 from models import Page
-from routers.pages import load_content
+from page_helpers import load_content
 from uploads import (
     MAX_FILE_SIZE,
     MAX_USER_STORAGE,

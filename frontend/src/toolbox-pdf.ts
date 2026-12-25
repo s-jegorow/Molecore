@@ -1,6 +1,7 @@
 import { PDFDocument, degrees } from 'pdf-lib'
 import * as pdfjsLib from 'pdfjs-dist'
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.mjs?url'
+import { setStatus, downloadBlob, downloadCanvas } from './toolbox-helpers'
 import { escapeHtml } from './utils'
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl
@@ -29,21 +30,7 @@ function pdfDropZoneHTML(id: string, label: string, multiple = false): string {
 }
 
 function downloadPdfBytes(bytes: Uint8Array, filename: string) {
-  const blob = new Blob([(bytes as unknown as ArrayBuffer)], { type: 'application/pdf' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-function setStatus(container: HTMLElement, id: string, msg: string, type: 'info' | 'error' | 'success' = 'info') {
-  const el = container.querySelector<HTMLElement>(`#${id}`)
-  if (!el) return
-  el.textContent = msg
-  el.className = `toolbox-status toolbox-status-${type}`
-  el.style.display = msg ? 'block' : 'none'
+  downloadBlob(new Blob([(bytes as unknown as ArrayBuffer)], { type: 'application/pdf' }), filename)
 }
 
 function mountMergePdf(container: HTMLElement) {
@@ -346,15 +333,7 @@ function mountPdfToPng(container: HTMLElement) {
       await page.render({ canvas: preview, viewport } as unknown as Parameters<typeof page.render>[0]).promise
       preview.style.display = 'block'
 
-      preview.toBlob(blob => {
-        if (!blob) return
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `page_${pageNum}.png`
-        a.click()
-        setTimeout(() => URL.revokeObjectURL(url), 1000)
-      }, 'image/png')
+      downloadCanvas(preview, `page_${pageNum}.png`)
 
       setStatus(container, 'tb-topng-status', `Page ${pageNum} converted.`, 'success')
     } catch {

@@ -33,6 +33,11 @@ export async function getFFmpeg(onProgress?: (pct: number) => void): Promise<FFm
   return ffmpeg
 }
 
+export async function runFFmpeg(ffmpeg: FFmpeg, args: string[]): Promise<void> {
+  const exitCode = await ffmpeg.exec(args)
+  if (exitCode !== 0) throw new Error(`FFmpeg failed with exit code ${exitCode}`)
+}
+
 export async function releaseFFmpeg(): Promise<void> {
   if (!held) return
   progressCallback = null
@@ -52,6 +57,7 @@ export async function releaseFFmpeg(): Promise<void> {
 }
 
 export function videoCodecArgs(ext: string): string[] {
+  // vp9 is the default for webm but crashes the browser tab, vp8 works
   return ext === 'webm' ? ['-c:v', 'libvpx', '-b:v', '2M'] : []
 }
 

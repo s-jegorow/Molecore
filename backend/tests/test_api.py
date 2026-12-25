@@ -15,6 +15,7 @@ from conftest import GIF, PNG, make_zip
 from database import SessionLocal
 from markdown_import import markdown_to_blocks
 from models import Page
+from routers.demo import seed_demo_pages
 
 
 def _create(client, title="Page", **kw):
@@ -306,6 +307,18 @@ def test_demo_endpoints(client):
     assert len(pages) == 3 and "content" not in pages[0]
     assert client.get(f"/api/demo/pages/{pages[0]['id']}").json()["content"]["blocks"]
     assert client.get("/api/demo/search", params={"q": "Molecore"}).json()
+
+
+def test_demo_pages_are_updated_on_start(client):
+    with SessionLocal() as db:
+        page = db.query(Page).filter(Page.title == "Version History").one()
+        page.content = '{"blocks": []}'
+        db.commit()
+        seed_demo_pages(db)
+    pages = client.get("/api/demo/pages").json()
+    assert len(pages) == 3
+    history = next(p for p in pages if p["title"] == "Version History")
+    assert client.get(f"/api/demo/pages/{history['id']}").json()["content"]["blocks"]
 
 
 def test_removed_endpoints(client):

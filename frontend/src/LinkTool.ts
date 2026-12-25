@@ -1,5 +1,5 @@
 import { showLinkPopover } from './linkPopover'
-import { addProtocol } from './utils'
+import { addProtocol, closestElement } from './utils'
 
 export default class LinkTool {
   private api: any
@@ -37,9 +37,7 @@ export default class LinkTool {
   surround(range: Range): void {
     if (!range) return
 
-    const container = range.commonAncestorContainer
-    const element = container instanceof Element ? container : container.parentElement
-    const currentLink = element?.closest('a')
+    const currentLink = closestElement(range.commonAncestorContainer)?.closest('a')
     if (currentLink) {
       this.api.inlineToolbar.close()
       showLinkPopover(currentLink)

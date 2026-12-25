@@ -1,12 +1,12 @@
-import { getPages, createPage, updatePage, getPreferences, searchPages } from './api'
-import { appState } from './state'
-import type { PageMeta, PageSelectCallback, SearchResult } from './types'
+import { getPages, createPage, updatePage, getPreferences } from './api'
 import { showIconPicker } from './iconPicker'
-import { isImageIcon } from './utils'
-import { openMovePicker } from './quickSwitcher'
 import { Modal } from './Modal'
-import { stopRepositioning } from './headerPosition'
-import { flushSave, hasSaveFailed, navigateToHomePage, rememberSavedState } from './pages'
+import { navigateToHomePage } from './pages'
+import { openMovePicker } from './quickSwitcher'
+import { clearSearch } from './search'
+import { appState } from './state'
+import type { PageMeta, PageSelectCallback } from './types'
+import { isImageIcon } from './utils'
 
 let activePageId: number | null = null
 let allPages: PageMeta[] = []
@@ -39,8 +39,6 @@ export function initPageList(onPageSelect: PageSelectCallback) {
   const mobileMenuToggle = document.getElementById('mobile-menu-toggle')
   const mobileOverlay = document.getElementById('mobile-overlay')
   const mobileNewPageBtn = document.getElementById('mobile-new-page-btn')
-  const searchInput = document.getElementById('search-input') as HTMLInputElement
-  const searchResults = document.getElementById('search-results')
 
   if (!mobileMenuToggle || !mobileOverlay || !mobileNewPageBtn) {
     return
@@ -100,21 +98,6 @@ export function initPageList(onPageSelect: PageSelectCallback) {
   window.addEventListener('iconUpdated', () => {
     loadPages()
   })
-
-  if (searchInput && searchResults) {
-    let searchTimer: number | null = null
-    searchInput.addEventListener('input', (e) => {
-      const query = (e.target as HTMLInputElement).value.trim()
-      if (searchTimer !== null) clearTimeout(searchTimer)
-      searchTimer = window.setTimeout(() => runSearch(query, onPageSelect), 200)
-    })
-
-    document.addEventListener('click', (e) => {
-      if (!searchInput.contains(e.target as Node) && !searchResults.contains(e.target as Node)) {
-        searchResults.innerHTML = ''
-      }
-    })
-  }
 
   const lists = [
     document.getElementById('mobile-pages-list'),
@@ -218,57 +201,6 @@ function toggleExpanded(pageId: number): void {
   renderSidebar()
 }
 
-export function initDarkMode() {
-  const mobileDarkmodeBtn = document.getElementById('mobile-darkmode-btn')
-
-  const savedMode = localStorage.getItem('darkMode')
-  let isDarkMode = savedMode !== null ? savedMode === 'true' : true
-
-  function updateLogo() {
-    const landingLogo = document.getElementById('landing-logo') as HTMLImageElement
-    if (landingLogo) {
-      landingLogo.src = isDarkMode ? '/molecore-logo-dark.png' : '/molecore-logo-light.png'
-    }
-  }
-
-  function updateThemeColor() {
-    const meta = document.querySelector('meta[name="theme-color"]')
-    meta?.setAttribute('content', isDarkMode ? '#1a1a1a' : '#fafafa')
-  }
-
-  function updateDarkmodeIcon() {
-    const moonIcon = isDarkMode ? '🌙' : '☾'
-    if (mobileDarkmodeBtn) mobileDarkmodeBtn.textContent = moonIcon
-  }
-
-  function toggleDarkMode() {
-    isDarkMode = !isDarkMode
-    localStorage.setItem('darkMode', String(isDarkMode))
-
-    if (isDarkMode) {
-      document.body.classList.add('dark-mode')
-      mobileDarkmodeBtn?.classList.add('active')
-    } else {
-      document.body.classList.remove('dark-mode')
-      mobileDarkmodeBtn?.classList.remove('active')
-    }
-
-    updateLogo()
-    updateThemeColor()
-    updateDarkmodeIcon()
-  }
-
-  if (isDarkMode) {
-    document.body.classList.add('dark-mode')
-    mobileDarkmodeBtn?.classList.add('active')
-  }
-  updateLogo()
-  updateThemeColor()
-  updateDarkmodeIcon()
-
-  mobileDarkmodeBtn?.addEventListener('click', toggleDarkMode)
-}
-
 async function loadPages() {
   try {
     const [pages, prefs] = await Promise.all([
@@ -279,10 +211,7 @@ async function loadPages() {
     dashboardEnabled = prefs.dashboard_enabled ?? true
     renderSidebar()
 
-    const searchInput = document.getElementById('search-input') as HTMLInputElement
-    const searchResults = document.getElementById('search-results')
-    if (searchInput) searchInput.value = ''
-    if (searchResults) searchResults.innerHTML = ''
+    clearSearch()
   } catch (error) {
     console.error('Failed to load pages:', error)
   }
@@ -438,67 +367,6 @@ export function getPagePath(pageId: number): string {
   return path.join(' / ')
 }
 
-let searchSeq = 0
-
-async function runSearch(query: string, onPageSelect: PageSelectCallback) {
-  const searchResults = document.getElementById('search-results')
-  if (!searchResults) return
-
-  const seq = ++searchSeq
-  if (!query) {
-    searchResults.innerHTML = ''
-    return
-  }
-
-  let results: SearchResult[]
-  try {
-    results = await searchPages(query)
-  } catch (error) {
-    console.error('Search failed:', error)
-    return
-  }
-  if (seq !== searchSeq) return
-
-  if (results.length === 0) {
-    searchResults.innerHTML = '<div class="search-no-results">No results found</div>'
-    return
-  }
-
-  searchResults.innerHTML = ''
-  results.forEach(({ id, title: pageTitle, snippet }) => {
-    const resultItem = document.createElement('div')
-    resultItem.className = 'search-result-item'
-
-    const title = document.createElement('div')
-    title.className = 'search-result-title'
-    title.textContent = pageTitle
-
-    const path = document.createElement('div')
-    path.className = 'search-result-path'
-    path.textContent = getPagePath(id) || pageTitle
-
-    resultItem.appendChild(title)
-    resultItem.appendChild(path)
-
-    if (snippet) {
-      const snippetEl = document.createElement('div')
-      snippetEl.className = 'search-result-snippet'
-      snippetEl.textContent = snippet
-      resultItem.appendChild(snippetEl)
-    }
-
-    resultItem.addEventListener('click', () => {
-      closeMobileMenu()
-      onPageSelect(id)
-      searchResults.innerHTML = ''
-      const searchInput = document.getElementById('search-input') as HTMLInputElement
-      if (searchInput) searchInput.value = ''
-    })
-
-    searchResults.appendChild(resultItem)
-  })
-}
-
 function cancelLongPress() {
   if (longPressTimer !== null) {
     clearTimeout(longPressTimer)
@@ -563,65 +431,9 @@ function scrollToActivePage() {
   content.scrollTop += offset - content.clientHeight / 2
 }
 
-function closeMobileMenu() {
+export function closeMobileMenu() {
   const overlay = document.getElementById('mobile-overlay')
   if (overlay) {
     overlay.classList.remove('active')
   }
-}
-
-export function initReadMode() {
-  const readModeBtn = document.getElementById('readmode-btn')
-  let isReadMode = appState.isOffline || localStorage.getItem('readMode') === 'true'
-
-  async function applyReadMode() {
-    document.body.classList.toggle('read-mode', isReadMode)
-    if (isReadMode) stopRepositioning()
-    if (readModeBtn) {
-      readModeBtn.classList.toggle('active', isReadMode)
-      readModeBtn.title = isReadMode ? 'Edit Mode (⌘⇧R)' : 'Read Mode (⌘⇧R)'
-    }
-
-    if (appState.editor) {
-      try {
-        await appState.editor.isReady
-        await appState.editor.readOnly.toggle(isReadMode)
-      } catch (error) {
-        console.error('Failed to toggle read mode:', error)
-      }
-    }
-  }
-
-  async function toggleReadMode() {
-    if (appState.isOffline) return
-
-    if (!isReadMode) {
-      const focused = document.activeElement as HTMLElement | null
-      focused?.blur()
-
-      await flushSave(false, true)
-      if (hasSaveFailed()) {
-        await Modal.error('Your last changes could not be saved yet. Please try again in a moment.')
-        return
-      }
-    }
-
-    isReadMode = !isReadMode
-    localStorage.setItem('readMode', String(isReadMode))
-    await applyReadMode()
-    if (!isReadMode) await rememberSavedState()
-  }
-
-  if (isReadMode) {
-    applyReadMode()
-  }
-
-  readModeBtn?.addEventListener('click', toggleReadMode)
-
-  document.addEventListener('keydown', (e: KeyboardEvent) => {
-    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'KeyR') {
-      e.preventDefault()
-      toggleReadMode()
-    }
-  })
 }

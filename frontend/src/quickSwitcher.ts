@@ -1,5 +1,5 @@
 import { getPages, searchPages } from './api'
-import { getPagePath } from './ui'
+import { getPagePath } from './sidebar'
 import type { PageMeta, PageSelectCallback } from './types'
 
 interface SwitcherItem {

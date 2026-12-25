@@ -1,4 +1,5 @@
 import QRCode from 'qrcode'
+import { downloadCanvas } from './toolbox-helpers'
 
 export function mountImageTool(id: string, container: HTMLElement) {
   switch (id) {
@@ -30,18 +31,6 @@ function loadImageFromFile(file: File): Promise<HTMLImageElement> {
     img.onerror = reject
     img.src = URL.createObjectURL(file)
   })
-}
-
-function downloadCanvas(canvas: HTMLCanvasElement, filename: string) {
-  canvas.toBlob(blob => {
-    if (!blob) return
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = filename
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }, 'image/png')
 }
 
 function mountResize(container: HTMLElement) {

@@ -86,7 +86,10 @@ _DEMO_CONTENT_HISTORY = {
     "time": 1712188800000,
     "blocks": [
         {"type": "header", "data": {"text": "Version History", "level": 1}},
-        {"type": "callout", "data": {"fk": "callout-hist-v14", "items": 2, "color": "green"}},
+        {"type": "callout", "data": {"fk": "callout-hist-v15", "items": 2, "color": "green"}},
+        {"type": "header", "data": {"text": "v1.5 - December 24, 2026", "level": 3}},
+        {"type": "paragraph", "data": {"text": "Links can be edited and removed, header images can be removed. No more lost text when saving or merging paragraphs, and a warning if a page was changed somewhere else in the meantime. Blocks no longer fall out of callouts when they are added, converted or pasted. Links and tooltips work in read mode, text color can be reset to default. Fixes for copied callouts, imported checklists, the timer and the video and audio tools. Package updates."}},
+        {"type": "callout", "data": {"fk": "callout-hist-v14", "items": 2, "color": "blue"}},
         {"type": "header", "data": {"text": "v1.4 - November 21, 2026", "level": 3}},
         {"type": "paragraph", "data": {"text": "Web clip: save any article as a page from the block menu, the bookmarklet or the share menu. Move pages via right-click or long-press. Offline reading in the installed app. Page width setting, copy button for code blocks, wrapping page titles, leading spaces kept in text."}},
         {"type": "callout", "data": {"fk": "callout-hist-v13", "items": 2, "color": "blue"}},
@@ -133,7 +136,7 @@ _DEMO_CONTENT_HISTORY = {
 }
 
 DEMO_PAGES_SEED = [
-    {"title": "What is Molecore",      "page_type": "normal", "icon": "📖", "order": 0, "content": _DEMO_CONTENT_WHAT,    "header": "/molecoreheader.png"},
-    {"title": "How to use this thing", "page_type": "normal", "icon": "🛠️", "order": 1, "content": _DEMO_CONTENT_HOW,     "header": "/molecoreheader.png"},
-    {"title": "Version History",       "page_type": "normal", "icon": "📋", "order": 2, "content": _DEMO_CONTENT_HISTORY, "header": "/molecoreheader.png"},
+    {"title": "What is Molecore",      "page_type": "normal", "icon": "📖", "order": 0, "content": _DEMO_CONTENT_WHAT,    "header": "/molecoreheader.jpg"},
+    {"title": "How to use this thing", "page_type": "normal", "icon": "🛠️", "order": 1, "content": _DEMO_CONTENT_HOW,     "header": "/molecoreheader.jpg"},
+    {"title": "Version History",       "page_type": "normal", "icon": "📋", "order": 2, "content": _DEMO_CONTENT_HISTORY, "header": "/molecoreheader.jpg"},
 ]

@@ -1,0 +1,230 @@
+/* focus timer */
+#timer-tab {
+  position: fixed;
+  right: 0;
+  top: calc(50% + 23px);
+  width: 32px;
+  height: 48px;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-light);
+  border-right: none;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 16px;
+  z-index: 900;
+  transition: right 0.3s ease, background 0.2s;
+  box-shadow: -2px 0 8px rgba(0, 0, 0, 0.1);
+}
+
+#timer-tab:hover {
+  background: var(--color-bg-tertiary);
+}
+
+#timer-tab.open {
+  right: 320px;
+}
+
+#timer-panel {
+  position: fixed;
+  right: -320px;
+  top: 0;
+  width: 320px;
+  height: calc(100vh - 60px);
+  background: var(--color-bg-primary);
+  border-left: 1px solid var(--color-border-light);
+  z-index: 898;
+  transition: right 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.1);
+  overflow-y: auto;
+}
+
+#timer-panel.open {
+  right: 0;
+}
+
+.timer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border-light);
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--color-text-primary);
+  flex-shrink: 0;
+}
+
+.timer-header button {
+  background: none;
+  border: none;
+  color: var(--color-text-tertiary);
+  font-size: 20px;
+  cursor: pointer;
+  padding: 0 4px;
+  line-height: 1;
+}
+
+.timer-header button:hover {
+  color: var(--color-text-primary);
+}
+
+.timer-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 16px;
+  gap: 12px;
+  flex: 1;
+}
+
+.timer-mode-toggle {
+  display: flex;
+  gap: 0;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  width: 100%;
+}
+
+.timer-mode-btn {
+  flex: 1;
+  padding: 7px 0;
+  background: none;
+  border: none;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.timer-mode-btn.active {
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.timer-session-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.timer-display {
+  font-size: 56px;
+  font-weight: 300;
+  letter-spacing: -2px;
+  color: var(--color-text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.timer-dots {
+  display: flex;
+  gap: 6px;
+  min-height: 10px;
+}
+
+.timer-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-text-tertiary);
+  background: transparent;
+  transition: background 0.2s;
+}
+
+.timer-dot.filled {
+  background: var(--color-text-tertiary);
+}
+
+.timer-controls {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.timer-btn {
+  flex: 1;
+  padding: 10px 0;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  font-family: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+
+.timer-btn:hover {
+  opacity: 0.85;
+}
+
+.timer-btn-primary {
+  background: var(--color-text-primary);
+  color: var(--color-bg-primary);
+}
+
+.timer-btn-secondary {
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border-light);
+}
+
+.timer-settings {
+  width: 100%;
+  border-top: 1px solid var(--color-border-light);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.timer-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.timer-setting-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text-tertiary);
+}
+
+.timer-setting-input input[type="number"] {
+  width: 48px;
+  padding: 4px 6px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-family: inherit;
+  text-align: center;
+}
+
+.timer-toggle-compact {
+  margin: 0;
+}
+
+@media (max-width: 768px) {
+  #timer-tab.open {
+    right: 280px;
+  }
+
+  #timer-panel {
+    width: 280px;
+    right: -280px;
+  }
+}

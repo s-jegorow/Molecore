@@ -47,6 +47,7 @@ yarn-error.log*
 # Build files
 frontend/build/
 frontend/dist/
+frontend/test-results/
 
 # Logs
 *.log

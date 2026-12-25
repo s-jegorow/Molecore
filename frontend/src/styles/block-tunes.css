@@ -1,0 +1,48 @@
+/* alignment tune */
+.alignment-tune {
+  display: flex;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+}
+
+.alignment-tune-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  border: 1px solid var(--color-border-light);
+  background: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-secondary);
+  transition: background 0.1s, color 0.1s;
+}
+
+.alignment-tune-btn:hover {
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+}
+
+.alignment-tune-btn.active {
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+  border-color: var(--color-border-medium);
+  box-shadow: 0 0 0 2px rgba(33, 150, 243, 0.25);
+}
+
+/* background color tune */
+.background-color-tune {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md);
+}
+
+.background-color-option {
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.background-color-option:hover {
+  transform: scale(1.1) !important;
+}

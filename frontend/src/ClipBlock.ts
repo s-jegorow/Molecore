@@ -1,7 +1,7 @@
 import type { API, BlockAPI, BlockTool, BlockToolConstructorOptions } from '@editorjs/editorjs'
 import { clipUrl } from './api'
 import { appState } from './state'
-import { refreshSidebar } from './ui'
+import { refreshSidebar } from './sidebar'
 
 export default class ClipBlock implements BlockTool {
   private api: API

@@ -146,6 +146,7 @@ const headerPositions = new Map<string, number>()
 let fixingHeaderFk: string | null = null
 let draggedBlock: Element | null = null
 let draggedFromIdx = -1
+let droppedOnEdge = false
 let pasteSpot: { before: Element | null; after: Element | null; path: string } | null = null
 const knownBlocks = new WeakSet<Element>()
 
@@ -205,13 +206,16 @@ function adoptDropPosition(blocks: Element[], dragged: Element) {
   const beforeFk = headerFkOf(before)
   const insideBefore = beforeFk ? [...pathOf(before), beforeFk] : pathOf(before)
   const insideAfter = pathOf(blocks[last + 1])
-  const newAncestors: string[] = []
+  let newAncestors: string[] = []
   while (
     newAncestors.length < Math.min(insideBefore.length, insideAfter.length) &&
     insideBefore[newAncestors.length] === insideAfter[newAncestors.length]
   ) {
     newAncestors.push(insideBefore[newAncestors.length])
   }
+
+  const movedDown = blocks.indexOf(dragged) > draggedFromIdx
+  if (movedDown && !droppedOnEdge) newAncestors = insideBefore
 
   const oldAncestorCount = pathOf(dragged).length
   group.forEach(el => {
@@ -359,8 +363,18 @@ function handleDragStart(event: DragEvent) {
   const currentIdx = appState.editor?.blocks.getCurrentBlockIndex() ?? -1
   const block = target.closest('.ce-block') || blocks[currentIdx]
   if (!block) return
-  draggedBlock = block
-  draggedFromIdx = blocks.indexOf(block)
+
+  const previous = block.previousElementSibling
+  const header = previous?.querySelector('.callout-block-header')
+  const isOnlyLine = header?.getAttribute('data-callout-items') === '1' && !headerFkOf(block)
+  draggedBlock = isOnlyLine ? previous! : block
+  draggedFromIdx = blocks.indexOf(draggedBlock)
+  if (appState.dragDrop) appState.dragDrop.startBlock = draggedFromIdx
+}
+
+function handleDrop(event: DragEvent) {
+  const block = (event.target as HTMLElement).closest?.('.ce-block')
+  droppedOnEdge = !!block && event.clientY > block.getBoundingClientRect().bottom - 16
 }
 
 function handleDragEnd() {
@@ -461,9 +475,11 @@ export function initCalloutObserver() {
 
   observer.observe(redactor, { childList: true, subtree: true })
 
-  document.removeEventListener('dragstart', handleDragStart, true)
+  document.removeEventListener('dragstart', handleDragStart)
+  document.removeEventListener('drop', handleDrop, true)
   document.removeEventListener('dragend', handleDragEnd, true)
-  document.addEventListener('dragstart', handleDragStart, true)
+  document.addEventListener('dragstart', handleDragStart)
+  document.addEventListener('drop', handleDrop, true)
   document.addEventListener('dragend', handleDragEnd, true)
 
   if (keydownTarget !== redactor) {

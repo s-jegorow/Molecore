@@ -1,6 +1,4 @@
-import html
 import json
-import re
 import time
 from typing import List, Optional
 
@@ -11,142 +9,14 @@ from sqlalchemy.orm import Session
 from auth import get_current_user
 from database import get_db
 from models import Page
+from page_helpers import find_user_page, is_outdated, page_to_dict, would_create_cycle
 from schemas import PageCreate, PageMeta, PageResponse, PageUpdate, SearchResult
+from search import search_pages
 
 router = APIRouter()
 
 SINGLE_PAGE_TYPES = {"home", "notepad", "todo"}
 ASSIGNABLE_PAGE_TYPES = {"normal", "template"}
-
-
-def load_content(raw) -> dict:
-    if isinstance(raw, dict):
-        return raw
-    try:
-        content = json.loads(raw) if raw else {}
-    except (json.JSONDecodeError, TypeError):
-        content = {}
-    if not isinstance(content, dict):
-        content = {}
-    content.setdefault("blocks", [])
-    return content
-
-
-def page_to_dict(page: Page, include_content: bool = True) -> dict:
-    data = {
-        "id": page.id,
-        "title": page.title,
-        "parent_id": page.parent_id,
-        "page_type": page.page_type,
-        "is_favorite": bool(page.is_favorite),
-        "icon": page.icon,
-        "header": page.header,
-        "order": page.order,
-        "user_id": page.user_id,
-        "created_at": page.created_at.isoformat() if page.created_at else None,
-        "updated_at": page.updated_at.isoformat() if page.updated_at else None,
-    }
-    if include_content:
-        data["content"] = load_content(page.content)
-    return data
-
-
-def find_user_page(db: Session, page_id: int, user_id: str) -> Optional[Page]:
-    return db.query(Page).filter(
-        Page.id == page_id,
-        Page.user_id == user_id
-    ).first()
-
-
-def is_outdated(page: Page, page_data: PageUpdate) -> bool:
-    if page_data.content is None or "base_time" not in page_data.model_fields_set:
-        return False
-    current = load_content(page.content)
-    if current["blocks"] == page_data.content.get("blocks"):
-        return False
-    return current.get("time") != page_data.base_time
-
-
-def would_create_cycle(db: Session, page_id: int, new_parent_id: int, user_id: str) -> bool:
-    visited: set = set()
-    current_id: Optional[int] = new_parent_id
-    while current_id is not None:
-        if current_id == page_id:
-            return True
-        if current_id in visited:
-            break
-        visited.add(current_id)
-        row = db.query(Page.parent_id).filter(
-            Page.id == current_id,
-            Page.user_id == user_id
-        ).first()
-        current_id = row[0] if row else None
-    return False
-
-
-_TAG_RE = re.compile(r"<[^>]*>")
-
-
-def _strip_html(text: str) -> str:
-    return html.unescape(_TAG_RE.sub("", text or ""))
-
-
-def _list_item_texts(items) -> List[str]:
-    texts: List[str] = []
-    for item in items or []:
-        if isinstance(item, str):
-            texts.append(item)
-        elif isinstance(item, dict):
-            texts.append(str(item.get("content") or item.get("text") or ""))
-            texts.extend(_list_item_texts(item.get("items")))
-    return texts
-
-
-def _block_text(block: dict) -> str:
-    data = block.get("data") if isinstance(block, dict) else None
-    if not isinstance(data, dict):
-        return ""
-    if isinstance(data.get("text"), str):
-        return data["text"]
-    if isinstance(data.get("items"), list):
-        return " ".join(_list_item_texts(data["items"]))
-    if isinstance(data.get("code"), str):
-        return data["code"]
-    if isinstance(data.get("content"), list):
-        return " ".join(str(cell) for row in data["content"] if isinstance(row, list) for cell in row)
-    if isinstance(data.get("pageTitle"), str):
-        return data["pageTitle"]
-    return ""
-
-
-def search_pages(pages: List[Page], query: str, limit: int = 50) -> List[dict]:
-    q = query.strip().lower()
-    if not q:
-        return []
-    title_hits: List[dict] = []
-    content_hits: List[dict] = []
-    for page in pages:
-        base = {
-            "id": page.id,
-            "title": page.title,
-            "parent_id": page.parent_id,
-            "icon": page.icon,
-            "page_type": page.page_type,
-            "snippet": None,
-        }
-        if q in (page.title or "").lower():
-            title_hits.append(base)
-            continue
-        for block in load_content(page.content).get("blocks", []):
-            text = _strip_html(_block_text(block))
-            idx = text.lower().find(q)
-            if idx >= 0:
-                start = max(0, idx - 30)
-                end = min(len(text), idx + len(q) + 50)
-                base["snippet"] = ("…" if start > 0 else "") + text[start:end] + ("…" if end < len(text) else "")
-                content_hits.append(base)
-                break
-    return (title_hits + content_hits)[:limit]
 
 
 @router.get("/api/pages", response_model=List[PageMeta])

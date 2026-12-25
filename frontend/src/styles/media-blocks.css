@@ -1,0 +1,294 @@
+/* shared uploader styles */
+.audio-uploader,
+.file-uploader {
+  border: 2px dashed var(--color-border-medium);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-5xl);
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--color-bg-primary);
+}
+
+.audio-uploader:hover,
+.file-uploader:hover {
+  border-color: var(--color-accent-primary);
+  background: var(--color-surface-secondary);
+}
+
+.audio-uploader-area svg,
+.file-uploader-area svg {
+  color: var(--color-text-tertiary);
+  margin-bottom: var(--spacing-xl);
+}
+
+.audio-uploader-area p,
+.file-uploader-area p {
+  margin: var(--spacing-md) 0;
+  color: var(--color-text-secondary);
+}
+
+/* shared player/display styles */
+.audio-player,
+.file-display {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xl);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-2xl);
+}
+
+/* audio block */
+.audio-block,
+.file-block,
+.embed-block {
+  margin: var(--spacing-2xl) 0;
+}
+
+.audio-player-wrapper,
+.file-display-wrapper,
+.embed-wrapper {
+  position: relative;
+}
+
+.audio-player-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xl);
+  margin-bottom: var(--spacing-lg);
+}
+
+.audio-play-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-primary);
+  border: none;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+
+.audio-play-btn:hover {
+  background: var(--color-accent-hover);
+}
+
+.audio-info,
+.file-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.audio-filename,
+.file-name {
+  font-weight: var(--font-weight-normal);
+  font-size: var(--font-size-md);
+  margin-bottom: var(--spacing-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+}
+
+.audio-time,
+.file-meta {
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.audio-progress-container {
+  cursor: pointer;
+  padding: var(--spacing-sm) 0;
+}
+
+.audio-progress-bar {
+  height: 6px;
+  background: var(--color-border-medium);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.audio-progress-fill {
+  height: 100%;
+  background: var(--color-accent-primary);
+  width: 0%;
+  transition: width 0.1s;
+}
+
+/* file block */
+.file-icon {
+  font-size: 48px;
+  flex-shrink: 0;
+}
+
+.file-download-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-primary);
+  border: 1px solid var(--color-border-medium);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: background 0.2s, border-color 0.2s;
+  flex-shrink: 0;
+}
+
+.file-download-btn:hover {
+  background: var(--color-bg-tertiary);
+  border-color: var(--color-border-dark);
+}
+
+/* embed block */
+.embed-input-container {
+  border: 2px dashed var(--color-border-medium);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-4xl);
+  background: var(--color-bg-primary);
+}
+
+.embed-input-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xl);
+}
+
+.embed-input-area svg {
+  color: var(--color-text-tertiary);
+}
+
+.embed-url-input {
+  width: 100%;
+  max-width: 500px;
+  padding: var(--spacing-lg) var(--spacing-xl);
+  border: 1px solid var(--color-border-medium);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-md);
+  font-family: inherit;
+  outline: none;
+  transition: border 0.2s;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
+}
+
+.embed-url-input:focus {
+  border-color: var(--color-accent-primary);
+}
+
+.embed-submit-btn {
+  padding: 10px var(--spacing-3xl);
+  background: var(--color-accent-primary);
+  color: white;
+  border: none;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-normal);
+  transition: background 0.2s;
+}
+
+.embed-submit-btn:hover {
+  background: var(--color-accent-hover);
+}
+
+.embed-help {
+  margin-top: var(--spacing-lg);
+  text-align: center;
+}
+
+.embed-container {
+  position: relative;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: var(--color-bg-tertiary);
+}
+
+.embed-container iframe {
+  width: 100%;
+  display: block;
+  border: none;
+}
+
+.embed-controls {
+  position: absolute;
+  top: var(--spacing-md);
+  right: var(--spacing-md);
+  display: flex;
+  gap: var(--spacing-md);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.embed-container:hover .embed-controls {
+  opacity: 1;
+}
+
+.embed-control-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.9);
+  border: none;
+  cursor: pointer;
+  font-size: var(--font-size-xl);
+  line-height: 1;
+  color: var(--color-text-secondary);
+  transition: all 0.2s;
+}
+
+.embed-control-btn:hover {
+  background: white;
+  color: var(--color-accent-primary);
+  transform: scale(1.1);
+}
+
+.embed-control-btn.embed-delete-btn:hover {
+  background: var(--color-danger-bright);
+  color: white;
+}
+
+/* shared delete button */
+.audio-delete-btn {
+  position: absolute;
+  top: var(--spacing-md);
+  right: var(--spacing-md);
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.9);
+  border: none;
+  cursor: pointer;
+  font-size: var(--font-size-3xl);
+  line-height: 1;
+  color: var(--color-text-tertiary);
+  transition: all 0.2s;
+}
+
+.file-delete-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--color-text-tertiary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.audio-delete-btn:hover,
+.file-delete-btn:hover {
+  background: var(--color-danger-bright);
+  color: white;
+}

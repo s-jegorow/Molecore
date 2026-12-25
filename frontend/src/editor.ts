@@ -115,7 +115,7 @@ export function initEditor(
     autofocus: true,
 
     onReady: () => {
-      new DragDrop(editor)
+      appState.dragDrop = new DragDrop(editor)
 
       const undoManager = new UndoManager(editor, 50)
       appState.undoManager = undoManager

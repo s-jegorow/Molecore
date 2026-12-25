@@ -1,11 +1,15 @@
-import './style.css'
+import './styles/index.css'
 import { appState } from './state'
 import { initEditor, performUndo, performRedo, canUndo, canRedo } from './editor'
-import { loadPage, navigateToHomePage, scheduleAutoSave, setupPageEventListeners } from './pages'
-import { clipUrl } from './api'
+import { scheduleAutoSave } from './autosave'
+import { loadPage, navigateToHomePage, setupPageEventListeners } from './pages'
+import { clipUrl, isDemoEnabled } from './api'
 import { initProfileModal } from './profile'
 import { initKeycloak, updateAuthUI, initAuthUI, login } from './auth'
-import { initPageList, initDarkMode, initReadMode, refreshSidebar } from './ui'
+import { initPageList, refreshSidebar } from './sidebar'
+import { initSearch } from './search'
+import { initDarkMode } from './darkMode'
+import { initReadMode } from './readMode'
 import { initNotepad } from './notepad'
 import { initToolbox } from './toolbox'
 import { initTimer } from './timer'
@@ -98,6 +102,11 @@ async function init(): Promise<void> {
   if (!authenticated) {
     appState.isDemo = true
     document.body.classList.add('demo-mode')
+
+    if (!(await isDemoEnabled())) {
+      document.body.classList.add('login-only')
+      return
+    }
   }
 
   await startApp()
@@ -126,6 +135,7 @@ async function startApp(): Promise<void> {
   initEditor(scheduleAutoSave, updateUndoRedoButtons)
 
   initPageList(loadPage)
+  initSearch(loadPage)
   initQuickSwitcher(loadPage)
 
   initProfileModal()

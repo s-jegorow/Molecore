@@ -11,6 +11,8 @@ from uploads import UPLOAD_DIR, UploadStaticFiles
 
 logging.basicConfig(level=logging.INFO)
 
+DEMO_ENABLED = os.getenv("DEMO_ENABLED", "").lower() == "true"
+
 MCP_ENABLED = bool(os.getenv("MCP_SERVER_URL"))
 if MCP_ENABLED:
     import mcp_server
@@ -18,11 +20,12 @@ if MCP_ENABLED:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    db = SessionLocal()
-    try:
-        demo.seed_demo_pages(db)
-    finally:
-        db.close()
+    if DEMO_ENABLED:
+        db = SessionLocal()
+        try:
+            demo.seed_demo_pages(db)
+        finally:
+            db.close()
 
     if MCP_ENABLED:
         async with mcp_server.mcp.session_manager.run():
@@ -51,14 +54,20 @@ def health_check():
     return {"status": "healthy"}
 
 
+@app.get("/api/config")
+def get_config():
+    return {"demo_enabled": DEMO_ENABLED}
+
+
 app.include_router(pages.router)
 app.include_router(files.router)
 app.include_router(preferences.router)
 app.include_router(calendar.router)
 app.include_router(notion_import.router)
-app.include_router(demo.router)
 app.include_router(export.router)
 app.include_router(clip.router)
+if DEMO_ENABLED:
+    app.include_router(demo.router)
 
 # has to stay last, otherwise the mcp mount swallows the api routes
 if MCP_ENABLED:

@@ -1,0 +1,216 @@
+/* alert modal system */
+.alert-modal-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: var(--z-modal);
+  pointer-events: none;
+}
+
+.alert-modal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.alert-modal-show {
+  opacity: 1;
+}
+
+.alert-modal-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--color-overlay-dark);
+  cursor: pointer;
+}
+
+.alert-modal-content {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--color-bg-elevated);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl);
+  min-width: 400px;
+  max-width: 500px;
+  overflow: hidden;
+  animation: alertModalSlideIn 0.3s ease;
+}
+
+@keyframes alertModalSlideIn {
+  from {
+    transform: translate(-50%, -45%);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, -50%);
+    opacity: 1;
+  }
+}
+
+.alert-modal-header {
+  padding: var(--spacing-3xl) var(--spacing-3xl) var(--spacing-xl);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xl);
+}
+
+.alert-modal-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.alert-modal-icon svg {
+  width: var(--spacing-3xl);
+  height: var(--spacing-3xl);
+}
+
+.alert-modal-icon-info {
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+.alert-modal-icon-success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.alert-modal-icon-warning {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-medium);
+}
+
+.alert-modal-icon-error {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-dark);
+}
+
+.alert-modal-title {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+  margin: 0;
+  flex: 1;
+}
+
+.alert-modal-body {
+  padding: 0 var(--spacing-3xl) var(--spacing-3xl);
+  padding-left: 88px;
+}
+
+.alert-modal-message {
+  font-size: var(--font-size-lg);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  margin: 0;
+  white-space: pre-line;
+}
+
+.alert-modal-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: var(--font-size-md);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.alert-modal-checkbox {
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+  accent-color: var(--color-accent-primary);
+  flex-shrink: 0;
+}
+
+.alert-modal-footer {
+  padding: var(--spacing-xl) var(--spacing-3xl);
+  background: var(--color-surface-secondary);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-lg);
+}
+
+.alert-modal-btn {
+  padding: 10px var(--spacing-3xl);
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-normal);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  outline: none;
+}
+
+.alert-modal-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.alert-modal-btn:active {
+  transform: translateY(0);
+}
+
+.alert-modal-btn-cancel {
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-secondary);
+}
+
+.alert-modal-btn-cancel:hover {
+  background: var(--color-border-light);
+}
+
+.alert-modal-btn-confirm {
+  color: white;
+  font-weight: var(--font-weight-semibold);
+}
+
+.alert-modal-btn-info {
+  background: var(--color-info);
+}
+
+.alert-modal-btn-info:hover {
+  background: var(--color-info-hover);
+}
+
+.alert-modal-btn-success {
+  background: var(--color-success);
+}
+
+.alert-modal-btn-success:hover {
+  background: var(--color-success-hover);
+}
+
+.alert-modal-btn-warning {
+  background: var(--color-warning-medium);
+}
+
+.alert-modal-btn-warning:hover {
+  background: #ef6c00;
+}
+
+.alert-modal-btn-error {
+  background: var(--color-danger-dark);
+}
+
+.alert-modal-btn-error:hover {
+  background: var(--color-danger-darker);
+}

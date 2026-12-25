@@ -1,0 +1,76 @@
+/* reveal block */
+.reveal-block {
+  margin: var(--spacing-2xl) 0;
+}
+
+.reveal-label {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+  margin-bottom: var(--spacing-md);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.reveal-editor {
+  padding: var(--spacing-xl);
+  border: 1px dashed var(--color-border-medium);
+  border-radius: var(--radius-lg);
+  min-height: 40px;
+  outline: none;
+  color: var(--color-text-primary);
+  font-size: var(--font-size-md);
+  line-height: 1.6;
+}
+
+.reveal-editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--color-text-tertiary);
+}
+
+.reveal-editor:focus {
+  border-color: var(--color-accent-primary);
+}
+
+.reveal-content {
+  position: relative;
+  cursor: pointer;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.reveal-hidden {
+  padding: var(--spacing-xl);
+  font-size: var(--font-size-md);
+  line-height: 1.6;
+  color: var(--color-text-primary);
+  filter: blur(8px);
+  user-select: none;
+  transition: filter 0.4s ease;
+}
+
+.reveal-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-md);
+  background: var(--color-bg-tertiary);
+  opacity: 0.9;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  transition: opacity 0.4s ease;
+  border-radius: var(--radius-lg);
+}
+
+.reveal-content.revealed .reveal-hidden {
+  filter: blur(0);
+}
+
+.reveal-content.revealed .reveal-overlay {
+  opacity: 0;
+  pointer-events: none;
+}

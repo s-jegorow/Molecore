@@ -8,8 +8,9 @@ from sqlalchemy.orm import Session
 from database import get_db
 from demo_content import DEMO_PAGES_SEED, DEMO_USER_ID
 from models import Page
-from routers.pages import page_to_dict, search_pages
+from page_helpers import page_to_dict
 from schemas import CalendarEventCreate, CalendarEventUpdate, PageCreate, PageUpdate
+from search import search_pages
 
 router = APIRouter()
 
@@ -17,22 +18,18 @@ FAKE_DATE = "2024-01-01T00:00:00"
 
 
 def seed_demo_pages(db: Session) -> None:
-    already_seeded = db.query(Page).filter(
-        Page.user_id == DEMO_USER_ID
-    ).first()
-    if already_seeded:
-        return
     for pd in DEMO_PAGES_SEED:
-        db.add(Page(
-            title=pd["title"],
-            content=json.dumps(pd["content"]),
-            parent_id=None,
-            page_type=pd["page_type"],
-            icon=pd.get("icon"),
-            header=pd.get("header"),
-            order=pd["order"],
-            user_id=DEMO_USER_ID,
-        ))
+        page = db.query(Page).filter(
+            Page.user_id == DEMO_USER_ID, Page.title == pd["title"]
+        ).first()
+        if not page:
+            page = Page(title=pd["title"], user_id=DEMO_USER_ID)
+            db.add(page)
+        page.content = json.dumps(pd["content"])
+        page.page_type = pd["page_type"]
+        page.icon = pd.get("icon")
+        page.header = pd.get("header")
+        page.order = pd["order"]
     db.commit()
 
 

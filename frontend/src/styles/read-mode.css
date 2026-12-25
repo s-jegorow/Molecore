@@ -1,0 +1,41 @@
+/* read mode */
+body.read-mode #toolbar button:not(#readmode-btn) {
+  display: none;
+}
+
+body.read-mode #toolbar .tb-sep {
+  display: none;
+}
+
+body.read-mode #page-title {
+  pointer-events: none;
+}
+
+body.read-mode .ce-toolbar,
+body.read-mode .ce-inline-toolbar {
+  display: none !important;
+}
+
+body.demo-mode .sync-indicator { display: none; }
+
+body.login-only #mobile-menu-toggle {
+  pointer-events: none;
+}
+
+body.read-mode .ce-block [contenteditable] {
+  pointer-events: none;
+  cursor: default;
+}
+
+body.read-mode .ce-block [contenteditable] a {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+body.read-mode .ce-block [contenteditable] .cdx-tooltip {
+  pointer-events: auto;
+}
+
+#readmode-btn.active {
+  color: var(--color-accent-primary);
+}

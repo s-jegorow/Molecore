@@ -7,7 +7,7 @@ from auth import get_current_user
 from clipper import ClipError, clip_url
 from database import get_db
 from models import Page
-from routers.pages import find_user_page, page_to_dict
+from page_helpers import find_user_page, page_to_dict
 from schemas import ClipRequest, PageResponse
 
 router = APIRouter()

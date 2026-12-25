@@ -15,13 +15,14 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from sqlalchemy.orm import Session
 
+import page_helpers
+import search
 from auth import KEYCLOAK_URL, REALM, decode_token
 from clipper import MAX_IMAGE_SIZE, ClipError, fetch
 from database import SessionLocal
 from markdown_export import MarkdownExporter
 from markdown_import import FileHandler, markdown_to_blocks
 from models import Page
-from routers import pages
 from uploads import UploadError, save_upload
 
 MCP_SERVER_URL = os.environ["MCP_SERVER_URL"]
@@ -113,14 +114,14 @@ def user_pages(db: Session, user_id: str) -> List[Page]:
 
 
 def get_page_or_fail(db: Session, page_id: int, user_id: str) -> Page:
-    page = pages.find_user_page(db, page_id, user_id)
+    page = page_helpers.find_user_page(db, page_id, user_id)
     if not page:
         raise ToolError(f"Page {page_id} not found")
     return page
 
 
 def save_blocks(page: Page, blocks: list) -> None:
-    content = pages.load_content(page.content)
+    content = page_helpers.load_content(page.content)
     content["blocks"] = blocks
     content["time"] = int(time.time() * 1000)
     page.content = json.dumps(content)
@@ -142,7 +143,7 @@ def search_pages(query: str) -> List[dict]:
     """Search page titles and content. Returns matching pages with a text snippet."""
     user_id = current_user_id()
     with SessionLocal() as db:
-        return pages.search_pages(user_pages(db, user_id), query[:200])
+        return search.search_pages(user_pages(db, user_id), query[:200])
 
 
 @mcp.tool()
@@ -151,7 +152,7 @@ def read_page(page_id: int) -> str:
     user_id = current_user_id()
     with SessionLocal() as db:
         page = get_page_or_fail(db, page_id, user_id)
-        blocks = pages.load_content(page.content)["blocks"]
+        blocks = page_helpers.load_content(page.content)["blocks"]
         body = PageMarkdown(user_id).render_blocks(blocks, "")
         return f"# {page.title}\n\n{body}"
 
@@ -189,7 +190,7 @@ def append_to_page(page_id: int, markdown: str) -> str:
     user_id = current_user_id()
     with SessionLocal() as db:
         page = get_page_or_fail(db, page_id, user_id)
-        blocks = pages.load_content(page.content)["blocks"]
+        blocks = page_helpers.load_content(page.content)["blocks"]
         save_blocks(page, blocks + markdown_to_blocks(markdown, image_handler(user_id)))
         db.commit()
         return f"Appended to page {page_id}"
@@ -229,7 +230,7 @@ def update_page(
         page = get_page_or_fail(db, page_id, user_id)
         if parent_id is not None:
             get_page_or_fail(db, parent_id, user_id)
-            if parent_id == page_id or pages.would_create_cycle(db, page_id, parent_id, user_id):
+            if parent_id == page_id or page_helpers.would_create_cycle(db, page_id, parent_id, user_id):
                 raise ToolError("That parent would create a circular reference")
             page.parent_id = parent_id
         if title is not None:

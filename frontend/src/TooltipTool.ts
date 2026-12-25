@@ -1,4 +1,4 @@
-import { SPAN_SANITIZE } from './utils'
+import { SPAN_SANITIZE, unwrapElement } from './utils'
 
 export default class TooltipTool {
   private api: any
@@ -64,7 +64,7 @@ export default class TooltipTool {
 
   surround() {
     if (this.tooltipEl) {
-      this.unwrap(this.tooltipEl)
+      unwrapElement(this.tooltipEl)
       this.api.inlineToolbar.close()
     } else {
       setTimeout(() => this.input?.focus(), 50)
@@ -93,15 +93,5 @@ export default class TooltipTool {
     this.button?.classList.toggle(this.api.styles.inlineToolButtonActive, !!this.tooltipEl)
     if (this.input) this.input.value = this.tooltipEl?.dataset.tooltip || ''
     return !!this.tooltipEl
-  }
-
-  private unwrap(el: HTMLElement) {
-    const parent = el.parentNode
-    if (!parent) return
-
-    while (el.firstChild) {
-      parent.insertBefore(el.firstChild, el)
-    }
-    parent.removeChild(el)
   }
 }
